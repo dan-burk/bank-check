@@ -15,6 +15,7 @@ Rscript research/credit-loss/01_pull_classes.R   # one-off FDIC pull of the clas
 Rscript research/credit-loss/calibrate.R         # rates by class and period -> calibrate.txt
 Rscript research/credit-loss/oos.R               # out-of-sample model test   -> oos.txt
 Rscript research/credit-loss/score.R             # prototype score, UFB, backtest -> score.txt
+Rscript research/credit-loss/regimes.R           # everything by rate/credit regime -> regimes.txt
 Rscript research/credit-loss/chart.R             # the PNGs
 ```
 
@@ -28,3 +29,7 @@ Charts:
 - `oos_industry.png`: predicted vs actual charge-offs.
 - `oos_error.png`: error by model and period.
 - `ufb.png`: United Fidelity Bank.
+- `regimes.png`: the six regimes and the indicators behind their
+  boundaries.
+- `regime_bias.png`: dollar bias by regime.
+- `regime_backtest.png`: failure AUC by regime, with failed-bank counts.

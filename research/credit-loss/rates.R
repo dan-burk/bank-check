@@ -20,20 +20,26 @@
 #   problem loans never predicts more than a dollar of loss, so EL can never
 #   exceed the problem loans (and so never the loan book).
 
-CL_PARAMS <- list(H = 8L, K = 8L, w = 0.5, N_FULL = 20L, L_MAX = 1)
+#   serious-only variant (p3 = FALSE): 30-89 is ignored, r = 0, so
+#   L = sum F_H / sum S and EL = L * S. 30-89 is reported only from 2001,
+#   so this is the only form that can be tested on 1984-2000.
 
-# x shifted k rows down within a bank (row i gets row i+k), NA past the end
+CL_PARAMS <- list(H = 8L, K = 8L, w = 0.5, N_FULL = 20L, L_MAX = 1, p3 = TRUE)
+
+# x shifted within a bank: row i gets row i+k (k < 0: an earlier quarter),
+# NA past either end of the bank's rows
 lead_k <- function(x, cert, k) {
   n <- length(x); j <- seq_len(n) + k
-  ok <- j <= n
+  ok <- j >= 1 & j <= n
   ok[ok] <- cert[j[ok]] == cert[seq_len(n)[ok]]
   out <- rep(NA_real_, n); out[ok] <- x[j[ok]]; out
 }
 
 # Per-row inputs for one class: today's stocks, and the training
 # contributions this row makes once its outcome is known.
-cl_contrib <- function(d, cls, H) {
+cl_contrib <- function(d, cls, H, use_p3 = TRUE) {
   s <- d[[paste0("s_", cls)]]; p3 <- d[[paste0("p3_", cls)]]; nco <- d[[paste0("nco_", cls)]]
+  if (!use_p3) p3 <- ifelse(is.na(s), NA_real_, 0)   # serious-only variant: 30-89 ignored by design
   n1 <- pmax(0, lead_k(s, d$CERT, 1) - s + lead_k(nco, d$CERT, 1))
   f <- Reduce(`+`, lapply(seq_len(H), function(k) lead_k(nco, d$CERT, k)))
   ok_r <- !is.na(n1) & !is.na(p3)
@@ -74,7 +80,7 @@ cl_rates <- function(ct, sum_fn, p) {
   S <- function(x, lag, K = Inf) sum_fn(ct[[x]], lag, K)
   r_long <- ratio(S("rn", 1), S("rd", 1))
   r_rec  <- ratio(S("rn", 1, p$K), S("rd", 1, p$K))
-  r <- clamp01(blend(r_rec, r_long, p$w))
+  r <- if (isTRUE(p$p3)) clamp01(blend(r_rec, r_long, p$w)) else rep(0, nrow(ct))
   L_long <- ratio(S("lf", p$H), S("ls", p$H) + r * S("lp", p$H))
   L_rec  <- ratio(S("lf", p$H, p$K), S("ls", p$H, p$K) + r * S("lp", p$H, p$K))
   L <- pmin(pmax(blend(L_rec, L_long, p$w), 0), p$L_MAX)
@@ -86,7 +92,7 @@ cl_rates <- function(ct, sum_fn, p) {
 cl_models <- function(d, p = CL_PARAMS, classes = CL_CLASS) {
   bank <- function(x, lag, K) win_sum(x, d$CERT, lag, K)
   ind  <- function(x, lag, K) ind_sum(x, d$qi, lag, K)
-  tot <- cl_contrib(d, "tot", p$H)
+  tot <- cl_contrib(d, "tot", p$H, isTRUE(p$p3))
   b_tot <- cl_rates(tot, bank, p); i_tot <- cl_rates(tot, ind, p)
   out <- data.frame(CERT = d$CERT, qi = d$qi, RISDATE = d$RISDATE, ln = d$ln_tot,
                     s = tot$s, p3 = tot$p3, actual = tot$f, n_hist = b_tot$n,
@@ -97,7 +103,7 @@ cl_models <- function(d, p = CL_PARAMS, classes = CL_CLASS) {
   out$ind_tot <- i_tot$el
   ind_c <- bank_c <- blend_c <- 0
   for (c in classes) {
-    ct <- cl_contrib(d, c, p$H)
+    ct <- cl_contrib(d, c, p$H, isTRUE(p$p3))
     bc <- cl_rates(ct, bank, p); ic <- cl_rates(ct, ind, p)
     zc <- pmin(1, bc$n / p$N_FULL)
     own <- ifelse(is.na(bc$el), ic$el, bc$el)

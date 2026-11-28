@@ -1,0 +1,438 @@
+Regime study. Models 145 s, total 177 s. Regimes by the year of the report (as-of quarter).
+
+1. INDICATORS BY YEAR (all banks summed): nco_rate = net charge-offs / average loans; serious, 30-89 = share of loans at Q4;
+failures = FAILURE + ASSISTANCE events in the year; t10 = 10-year Treasury, yearly average (FRED DGS10).
+ year                    regime banks nco_rate serious_share p3_share failures    t10 t10_change
+ 1984 1984-1991 S&L / early 90s 17949    0.007         0.029       NA      106 12.458         NA
+ 1985 1984-1991 S&L / early 90s 18082    0.008         0.027       NA      180 10.620     -1.838
+ 1986 1984-1991 S&L / early 90s 17930    0.009         0.027       NA      204  7.673     -2.947
+ 1987 1984-1991 S&L / early 90s 17383    0.009         0.033       NA      262  8.393      0.720
+ 1988 1984-1991 S&L / early 90s 16631    0.010         0.029       NA      470  8.848      0.455
+ 1989 1984-1991 S&L / early 90s 16151    0.011         0.031       NA      534  8.494     -0.354
+ 1990 1984-1991 S&L / early 90s 15425    0.012         0.038       NA      382  8.552      0.059
+ 1991 1984-1991 S&L / early 90s 14663    0.014         0.038       NA      271  7.862     -0.690
+ 1992            1992-2006 calm 14027    0.011         0.030       NA      181  7.009     -0.854
+ 1993            1992-2006 calm 13389    0.009         0.021       NA       50  5.866     -1.143
+ 1994            1992-2006 calm 12709    0.005         0.013       NA       15  7.085      1.219
+ 1995            1992-2006 calm 12077    0.005         0.012       NA        8  6.574     -0.511
+ 1996            1992-2006 calm 11561    0.005         0.011       NA        6  6.444     -0.130
+ 1997            1992-2006 calm 11046    0.006         0.010       NA        1  6.354     -0.090
+ 1998            1992-2006 calm 10584    0.006         0.009       NA        3  5.263     -1.091
+ 1999            1992-2006 calm 10344    0.005         0.009       NA        8  5.646      0.383
+ 2000            1992-2006 calm 10020    0.006         0.011       NA        7  6.030      0.384
+ 2001            1992-2006 calm  9731    0.008         0.013    0.013        4  5.021     -1.010
+ 2002            1992-2006 calm  9464    0.010         0.014    0.011       11  4.613     -0.408
+ 2003            1992-2006 calm  9296    0.008         0.011    0.010        3  4.014     -0.599
+ 2004            1992-2006 calm  9084    0.006         0.008    0.008        4  4.271      0.257
+ 2005            1992-2006 calm  8938    0.005         0.007    0.009        0  4.289      0.018
+ 2006            1992-2006 calm  8783    0.004         0.008    0.010        0  4.795      0.506
+ 2007             2007-2011 GFC  8631    0.006         0.014    0.014        3  4.635     -0.160
+ 2008             2007-2011 GFC  8395    0.014         0.030    0.020       30  3.664     -0.970
+ 2009             2007-2011 GFC  8103    0.026         0.054    0.019      148  3.264     -0.400
+ 2010             2007-2011 GFC  7747    0.026         0.048    0.016      157  3.215     -0.049
+ 2011             2007-2011 GFC  7443    0.016         0.042    0.013       92  2.782     -0.433
+ 2012 2012-2019 calm, low rates  7166    0.011         0.036    0.011       51  1.803     -0.978
+ 2013 2012-2019 calm, low rates  6894    0.007         0.026    0.010       24  2.350      0.547
+ 2014 2012-2019 calm, low rates  6587    0.005         0.019    0.008       18  2.540      0.189
+ 2015 2012-2019 calm, low rates  6255    0.004         0.015    0.007        8  2.138     -0.401
+ 2016 2012-2019 calm, low rates  5983    0.005         0.014    0.007        5  1.837     -0.301
+ 2017 2012-2019 calm, low rates  5738    0.005         0.012    0.007        8  2.329      0.492
+ 2018 2012-2019 calm, low rates  5473    0.005         0.010    0.006        0  2.911      0.582
+ 2019 2012-2019 calm, low rates  5244    0.005         0.009    0.006        4  2.141     -0.770
+ 2020           2020-2021 COVID  5067    0.005         0.012    0.006        4  0.889     -1.252
+ 2021           2020-2021 COVID  4904    0.003         0.009    0.005        0  1.447      0.558
+ 2022    2022-2026 rising rates  4773    0.003         0.007    0.006        0  2.951      1.504
+ 2023    2022-2026 rising rates  4658    0.005         0.009    0.006        5  3.959      1.008
+ 2024    2022-2026 rising rates  4560    0.007         0.010    0.006        2  4.208      0.249
+ 2025    2022-2026 rising rates  4411    0.006         0.010    0.006        2  4.293      0.085
+ 2026    2022-2026 rising rates     0    0.004            NA       NA        5  4.562      0.268
+
+Failure events by regime and type (all, scored or not):
+                           
+                            ASSISTANCE FAILURE
+  1984-1991 S&L / early 90s        397    2012
+  1992-2006 calm                     2     299
+  2007-2011 GFC                     13     417
+  2012-2019 calm, low rates          0     118
+  2020-2021 COVID                    0       4
+  2022-2026 rising rates             0      14
+
+2. OUT OF SAMPLE BY REGIME: predicted vs actual net charge-offs over the next H quarters.
+actual_bp = what was charged off, bp of loans; agg_bias = sum predicted / sum actual - 1; mae_bp = mean |error| per bank.
+                                 set                    regime     model     as_of quarters banks bank_qtrs actual_bp agg_bias mean_bias_bp  mae_bp rank_corr
+ serious-only, all-loans models, H=8 1984-1991 S&L / early 90s     thumb 1986-1991       24 15979    285154   240.940   -0.038      -20.318 144.902     0.400
+ serious-only, all-loans models, H=8 1984-1991 S&L / early 90s   ind_tot 1986-1991       24 15979    285154   240.940   -0.099        3.684 141.388     0.432
+ serious-only, all-loans models, H=8 1984-1991 S&L / early 90s  bank_tot 1986-1991       24 15979    285154   240.940   -0.220        9.012 143.238     0.497
+ serious-only, all-loans models, H=8            1992-2006 calm     thumb 1992-2006       60 14874    564889   146.195   -0.444       -1.814  86.608     0.303
+ serious-only, all-loans models, H=8            1992-2006 calm   ind_tot 1992-2006       60 14874    564889   146.195   -0.271       26.067  98.099     0.341
+ serious-only, all-loans models, H=8            1992-2006 calm  bank_tot 1992-2006       60 14874    564889   146.195   -0.405       -9.923  72.497     0.478
+ serious-only, all-loans models, H=8             2007-2011 GFC     thumb 2007-2011       20  8176    146576   370.837   -0.463        8.889 141.543     0.469
+ serious-only, all-loans models, H=8             2007-2011 GFC   ind_tot 2007-2011       20  8176    146576   370.837   -0.083       56.591 165.114     0.469
+ serious-only, all-loans models, H=8             2007-2011 GFC  bank_tot 2007-2011       20  8176    146576   370.837   -0.147       -7.197 132.390     0.525
+ serious-only, all-loans models, H=8 2012-2019 calm, low rates     thumb 2012-2019       32  6691    179417   106.365   -0.124       73.683 101.458     0.364
+ serious-only, all-loans models, H=8 2012-2019 calm, low rates   ind_tot 2012-2019       32  6691    179417   106.365    0.395       78.215 103.153     0.403
+ serious-only, all-loans models, H=8 2012-2019 calm, low rates  bank_tot 2012-2019       32  6691    179417   106.365    0.026       31.866  62.946     0.482
+ serious-only, all-loans models, H=8           2020-2021 COVID     thumb 2020-2021        8  4745     36940    65.690   -0.067       41.068  74.385     0.231
+ serious-only, all-loans models, H=8           2020-2021 COVID   ind_tot 2020-2021        8  4745     36940    65.690    0.450       55.150  85.991     0.252
+ serious-only, all-loans models, H=8           2020-2021 COVID  bank_tot 2020-2021        8  4745     36940    65.690   -0.110        9.186  44.024     0.365
+ serious-only, all-loans models, H=8    2022-2026 rising rates     thumb 2022-2024       11  4524     47761   125.562   -0.607        6.686  61.468     0.294
+ serious-only, all-loans models, H=8    2022-2026 rising rates   ind_tot 2022-2024       11  4524     47761   125.562   -0.459       12.635  64.404     0.323
+ serious-only, all-loans models, H=8    2022-2026 rising rates  bank_tot 2022-2024       11  4524     47761   125.562   -0.609      -18.232  41.712     0.443
+       serious-only, all models, H=8            1992-2006 calm     thumb 1993-2006       56 13504    479357   150.458   -0.520      -10.425  86.116     0.299
+       serious-only, all models, H=8            1992-2006 calm   ind_tot 1993-2006       56 13504    479357   150.458   -0.340       16.909  96.335     0.344
+       serious-only, all models, H=8            1992-2006 calm   ind_cls 1993-2006       56 13504    479357   150.458   -0.550      -20.372  72.883     0.390
+       serious-only, all models, H=8            1992-2006 calm  bank_tot 1993-2006       56 13504    479357   150.458   -0.457      -15.560  73.868     0.464
+       serious-only, all models, H=8            1992-2006 calm  bank_cls 1993-2006       56 13504    479357   150.458   -0.569      -29.528  69.633     0.462
+       serious-only, all models, H=8            1992-2006 calm blend_tot 1993-2006       56 13504    479357   150.458   -0.461      -16.699  73.245     0.463
+       serious-only, all models, H=8            1992-2006 calm blend_cls 1993-2006       56 13504    479357   150.458   -0.571      -28.276  69.169     0.449
+       serious-only, all models, H=8             2007-2011 GFC     thumb 2007-2011       20  8176    146575   370.837   -0.463        8.886 141.541     0.469
+       serious-only, all models, H=8             2007-2011 GFC   ind_tot 2007-2011       20  8176    146575   370.837   -0.083       56.588 165.111     0.469
+       serious-only, all models, H=8             2007-2011 GFC   ind_cls 2007-2011       20  8176    146575   370.837   -0.177       16.378 149.148     0.443
+       serious-only, all models, H=8             2007-2011 GFC  bank_tot 2007-2011       20  8176    146575   370.837   -0.147       -7.199 132.389     0.525
+       serious-only, all models, H=8             2007-2011 GFC  bank_cls 2007-2011       20  8176    146575   370.837   -0.259      -34.237 125.588     0.521
+       serious-only, all models, H=8             2007-2011 GFC blend_tot 2007-2011       20  8176    146575   370.837   -0.147       -9.010 132.270     0.522
+       serious-only, all models, H=8             2007-2011 GFC blend_cls 2007-2011       20  8176    146575   370.837   -0.253      -27.288 126.289     0.522
+       serious-only, all models, H=8 2012-2019 calm, low rates     thumb 2012-2019       32  6691    179417   106.365   -0.124       73.683 101.458     0.364
+       serious-only, all models, H=8 2012-2019 calm, low rates   ind_tot 2012-2019       32  6691    179417   106.365    0.395       78.215 103.153     0.403
+       serious-only, all models, H=8 2012-2019 calm, low rates   ind_cls 2012-2019       32  6691    179417   106.365   -0.101       32.016  63.041     0.447
+       serious-only, all models, H=8 2012-2019 calm, low rates  bank_tot 2012-2019       32  6691    179417   106.365    0.026       31.866  62.946     0.482
+       serious-only, all models, H=8 2012-2019 calm, low rates  bank_cls 2012-2019       32  6691    179417   106.365   -0.155       19.362  55.208     0.470
+       serious-only, all models, H=8 2012-2019 calm, low rates blend_tot 2012-2019       32  6691    179417   106.365    0.027       31.448  62.495     0.483
+       serious-only, all models, H=8 2012-2019 calm, low rates blend_cls 2012-2019       32  6691    179417   106.365   -0.153       19.450  54.717     0.472
+       serious-only, all models, H=8           2020-2021 COVID     thumb 2020-2021        8  4745     36940    65.690   -0.067       41.068  74.385     0.231
+       serious-only, all models, H=8           2020-2021 COVID   ind_tot 2020-2021        8  4745     36940    65.690    0.450       55.150  85.991     0.252
+       serious-only, all models, H=8           2020-2021 COVID   ind_cls 2020-2021        8  4745     36940    65.690   -0.278       10.739  45.464     0.313
+       serious-only, all models, H=8           2020-2021 COVID  bank_tot 2020-2021        8  4745     36940    65.690   -0.110        9.186  44.024     0.365
+       serious-only, all models, H=8           2020-2021 COVID  bank_cls 2020-2021        8  4745     36940    65.690   -0.353        0.969  38.056     0.356
+       serious-only, all models, H=8           2020-2021 COVID blend_tot 2020-2021        8  4745     36940    65.690   -0.110        9.162  44.000     0.365
+       serious-only, all models, H=8           2020-2021 COVID blend_cls 2020-2021        8  4745     36940    65.690   -0.352        1.097  37.981     0.356
+       serious-only, all models, H=8    2022-2026 rising rates     thumb 2022-2024       11  4524     47761   125.562   -0.607        6.686  61.468     0.294
+       serious-only, all models, H=8    2022-2026 rising rates   ind_tot 2022-2024       11  4524     47761   125.562   -0.459       12.635  64.404     0.323
+       serious-only, all models, H=8    2022-2026 rising rates   ind_cls 2022-2024       11  4524     47761   125.562   -0.682      -13.811  44.911     0.393
+       serious-only, all models, H=8    2022-2026 rising rates  bank_tot 2022-2024       11  4524     47761   125.562   -0.609      -18.232  41.712     0.443
+       serious-only, all models, H=8    2022-2026 rising rates  bank_cls 2022-2024       11  4524     47761   125.562   -0.705      -22.028  40.613     0.445
+       serious-only, all models, H=8    2022-2026 rising rates blend_tot 2022-2024       11  4524     47761   125.562   -0.609      -18.270  41.659     0.444
+       serious-only, all models, H=8    2022-2026 rising rates blend_cls 2022-2024       11  4524     47761   125.562   -0.705      -21.865  40.485     0.444
+                     with 30-89, H=8            1992-2006 calm     thumb 2003-2006       16  9083    129950   131.455   -0.599        3.576  66.332     0.318
+                     with 30-89, H=8            1992-2006 calm   ind_tot 2003-2006       16  9083    129950   131.455   -0.198       66.167 103.542     0.356
+                     with 30-89, H=8            1992-2006 calm   ind_cls 2003-2006       16  9083    129950   131.455   -0.481       10.147  60.462     0.405
+                     with 30-89, H=8            1992-2006 calm  bank_tot 2003-2006       16  9083    129950   131.455   -0.385       -3.660  53.556     0.501
+                     with 30-89, H=8            1992-2006 calm  bank_cls 2003-2006       16  9083    129950   131.455   -0.503      -14.953  48.822     0.495
+                     with 30-89, H=8            1992-2006 calm blend_tot 2003-2006       16  9083    129950   131.455   -0.438        5.580  56.304     0.449
+                     with 30-89, H=8            1992-2006 calm blend_cls 2003-2006       16  9083    129950   131.455   -0.488        2.027  55.231     0.430
+                     with 30-89, H=8             2007-2011 GFC     thumb 2007-2011       20  8176    146575   370.837   -0.463        8.886 141.541     0.469
+                     with 30-89, H=8             2007-2011 GFC   ind_tot 2007-2011       20  8176    146575   370.837    0.090      116.924 201.984     0.459
+                     with 30-89, H=8             2007-2011 GFC   ind_cls 2007-2011       20  8176    146575   370.837   -0.080       51.193 167.350     0.413
+                     with 30-89, H=8             2007-2011 GFC  bank_tot 2007-2011       20  8176    146575   370.837   -0.016       -7.115 132.294     0.544
+                     with 30-89, H=8             2007-2011 GFC  bank_cls 2007-2011       20  8176    146575   370.837   -0.179      -30.566 124.824     0.533
+                     with 30-89, H=8             2007-2011 GFC blend_tot 2007-2011       20  8176    146575   370.837   -0.019       -9.468 131.421     0.541
+                     with 30-89, H=8             2007-2011 GFC blend_cls 2007-2011       20  8176    146575   370.837   -0.162      -22.016 124.891     0.538
+                     with 30-89, H=8 2012-2019 calm, low rates     thumb 2012-2019       32  6691    179417   106.365   -0.124       73.683 101.458     0.364
+                     with 30-89, H=8 2012-2019 calm, low rates   ind_tot 2012-2019       32  6691    179417   106.365    0.458       91.022 112.629     0.420
+                     with 30-89, H=8 2012-2019 calm, low rates   ind_cls 2012-2019       32  6691    179417   106.365    0.024       45.837  70.616     0.475
+                     with 30-89, H=8 2012-2019 calm, low rates  bank_tot 2012-2019       32  6691    179417   106.365    0.084       29.170  59.129     0.496
+                     with 30-89, H=8 2012-2019 calm, low rates  bank_cls 2012-2019       32  6691    179417   106.365   -0.068       19.504  52.904     0.492
+                     with 30-89, H=8 2012-2019 calm, low rates blend_tot 2012-2019       32  6691    179417   106.365    0.086       28.944  58.814     0.497
+                     with 30-89, H=8 2012-2019 calm, low rates blend_cls 2012-2019       32  6691    179417   106.365   -0.064       20.109  52.837     0.494
+                     with 30-89, H=8           2020-2021 COVID     thumb 2020-2021        8  4745     36940    65.690   -0.067       41.068  74.385     0.231
+                     with 30-89, H=8           2020-2021 COVID   ind_tot 2020-2021        8  4745     36940    65.690    0.440       58.741  88.009     0.263
+                     with 30-89, H=8           2020-2021 COVID   ind_cls 2020-2021        8  4745     36940    65.690   -0.134       17.716  49.029     0.337
+                     with 30-89, H=8           2020-2021 COVID  bank_tot 2020-2021        8  4745     36940    65.690   -0.039        6.440  40.000     0.380
+                     with 30-89, H=8           2020-2021 COVID  bank_cls 2020-2021        8  4745     36940    65.690   -0.237        1.096  36.335     0.374
+                     with 30-89, H=8           2020-2021 COVID blend_tot 2020-2021        8  4745     36940    65.690   -0.039        6.444  39.975     0.380
+                     with 30-89, H=8           2020-2021 COVID blend_cls 2020-2021        8  4745     36940    65.690   -0.236        1.293  36.353     0.374
+                     with 30-89, H=8    2022-2026 rising rates     thumb 2022-2024       11  4524     47761   125.562   -0.607        6.686  61.468     0.294
+                     with 30-89, H=8    2022-2026 rising rates   ind_tot 2022-2024       11  4524     47761   125.562   -0.441       17.739  66.457     0.334
+                     with 30-89, H=8    2022-2026 rising rates   ind_cls 2022-2024       11  4524     47761   125.562   -0.589       -6.998  45.703     0.424
+                     with 30-89, H=8    2022-2026 rising rates  bank_tot 2022-2024       11  4524     47761   125.562   -0.563      -18.619  39.017     0.469
+                     with 30-89, H=8    2022-2026 rising rates  bank_cls 2022-2024       11  4524     47761   125.562   -0.626      -20.491  38.506     0.479
+                     with 30-89, H=8    2022-2026 rising rates blend_tot 2022-2024       11  4524     47761   125.562   -0.563      -18.665  39.027     0.470
+                     with 30-89, H=8    2022-2026 rising rates blend_cls 2022-2024       11  4524     47761   125.562   -0.626      -20.287  38.487     0.481
+                     with 30-89, H=4            1992-2006 calm     thumb 2003-2006       16  9390    135012    55.112   -0.030       34.704  54.036     0.359
+                     with 30-89, H=4            1992-2006 calm   ind_tot 2003-2006       16  9390    135012    55.112    0.103       45.355  58.225     0.400
+                     with 30-89, H=4            1992-2006 calm   ind_cls 2003-2006       16  9390    135012    55.112   -0.117       16.756  32.867     0.472
+                     with 30-89, H=4            1992-2006 calm  bank_tot 2003-2006       16  9390    135012    55.112   -0.052        3.565  24.615     0.539
+                     with 30-89, H=4            1992-2006 calm  bank_cls 2003-2006       16  9390    135012    55.112   -0.128        0.158  22.760     0.541
+                     with 30-89, H=4            1992-2006 calm blend_tot 2003-2006       16  9390    135012    55.112   -0.086        9.429  26.708     0.526
+                     with 30-89, H=4            1992-2006 calm blend_cls 2003-2006       16  9390    135012    55.112   -0.128        7.836  25.909     0.515
+                     with 30-89, H=4             2007-2011 GFC     thumb 2007-2011       20  8492    152613   184.325    0.092       91.398 127.066     0.559
+                     with 30-89, H=4             2007-2011 GFC   ind_tot 2007-2011       20  8492    152613   184.325    0.263       83.642 113.576     0.556
+                     with 30-89, H=4             2007-2011 GFC   ind_cls 2007-2011       20  8492    152613   184.325   -0.089       27.251  73.950     0.548
+                     with 30-89, H=4             2007-2011 GFC  bank_tot 2007-2011       20  8492    152613   184.325    0.109        3.000  61.728     0.641
+                     with 30-89, H=4             2007-2011 GFC  bank_cls 2007-2011       20  8492    152613   184.325   -0.059       -6.253  58.837     0.629
+                     with 30-89, H=4             2007-2011 GFC blend_tot 2007-2011       20  8492    152613   184.325    0.101       -0.051  59.177     0.645
+                     with 30-89, H=4             2007-2011 GFC blend_cls 2007-2011       20  8492    152613   184.325   -0.064       -6.313  55.734     0.644
+                     with 30-89, H=4 2012-2019 calm, low rates     thumb 2012-2019       32  6980    187444    54.892    0.699       94.468 104.639     0.379
+                     with 30-89, H=4 2012-2019 calm, low rates   ind_tot 2012-2019       32  6980    187444    54.892    0.323       40.335  52.294     0.422
+                     with 30-89, H=4 2012-2019 calm, low rates   ind_cls 2012-2019       32  6980    187444    54.892    0.135       22.515  35.602     0.476
+                     with 30-89, H=4 2012-2019 calm, low rates  bank_tot 2012-2019       32  6980    187444    54.892    0.104       11.721  27.720     0.508
+                     with 30-89, H=4 2012-2019 calm, low rates  bank_cls 2012-2019       32  6980    187444    54.892    0.053        9.297  26.646     0.509
+                     with 30-89, H=4 2012-2019 calm, low rates blend_tot 2012-2019       32  6980    187444    54.892    0.105       11.709  27.650     0.509
+                     with 30-89, H=4 2012-2019 calm, low rates blend_cls 2012-2019       32  6980    187444    54.892    0.054        9.293  26.407     0.511
+                     with 30-89, H=4           2020-2021 COVID     thumb 2020-2021        8  4936     38161    29.519    1.069       55.886  67.608     0.225
+                     with 30-89, H=4           2020-2021 COVID   ind_tot 2020-2021        8  4936     38161    29.519    0.639       32.630  44.288     0.257
+                     with 30-89, H=4           2020-2021 COVID   ind_cls 2020-2021        8  4936     38161    29.519    0.311       14.154  25.811     0.334
+                     with 30-89, H=4           2020-2021 COVID  bank_tot 2020-2021        8  4936     38161    29.519    0.342        5.199  18.146     0.364
+                     with 30-89, H=4           2020-2021 COVID  bank_cls 2020-2021        8  4936     38161    29.519    0.209        3.501  17.166     0.367
+                     with 30-89, H=4           2020-2021 COVID blend_tot 2020-2021        8  4936     38161    29.519    0.342        5.116  18.225     0.364
+                     with 30-89, H=4           2020-2021 COVID blend_cls 2020-2021        8  4936     38161    29.519    0.209        3.548  17.225     0.368
+                     with 30-89, H=4    2022-2026 rising rates     thumb 2022-2025       15  4638     66102    59.491   -0.118       32.067  51.850     0.305
+                     with 30-89, H=4    2022-2026 rising rates   ind_tot 2022-2025       15  4638     66102    59.491   -0.299       17.086  36.923     0.342
+                     with 30-89, H=4    2022-2026 rising rates   ind_cls 2022-2025       15  4638     66102    59.491   -0.302        4.232  23.837     0.433
+                     with 30-89, H=4    2022-2026 rising rates  bank_tot 2022-2025       15  4638     66102    59.491   -0.344       -4.277  17.928     0.476
+                     with 30-89, H=4    2022-2026 rising rates  bank_cls 2022-2025       15  4638     66102    59.491   -0.333       -4.748  17.662     0.489
+                     with 30-89, H=4    2022-2026 rising rates blend_tot 2022-2025       15  4638     66102    59.491   -0.344       -4.359  17.928     0.477
+                     with 30-89, H=4    2022-2026 rising rates blend_cls 2022-2025       15  4638     66102    59.491   -0.333       -4.750  17.650     0.490
+
+Winner per regime and set (lowest MAE):
+                                 set                    regime bank_qtrs banks      best best_mae    second second_mae own_cls_mae ind_cls_mae blend_cls_mae
+       serious-only, all models, H=8            1992-2006 calm    479357 13504 blend_cls   69.169  bank_cls     69.633      69.633      72.883        69.169
+       serious-only, all models, H=8             2007-2011 GFC    146575  8176  bank_cls  125.588 blend_cls    126.289     125.588     149.148       126.289
+       serious-only, all models, H=8 2012-2019 calm, low rates    179417  6691 blend_cls   54.717  bank_cls     55.208      55.208      63.041        54.717
+       serious-only, all models, H=8           2020-2021 COVID     36940  4745 blend_cls   37.981  bank_cls     38.056      38.056      45.464        37.981
+       serious-only, all models, H=8    2022-2026 rising rates     47761  4524 blend_cls   40.485  bank_cls     40.613      40.613      44.911        40.485
+ serious-only, all-loans models, H=8 1984-1991 S&L / early 90s    285154 15979   ind_tot  141.388  bank_tot    143.238          NA          NA            NA
+ serious-only, all-loans models, H=8            1992-2006 calm    564889 14874  bank_tot   72.497     thumb     86.608          NA          NA            NA
+ serious-only, all-loans models, H=8             2007-2011 GFC    146576  8176  bank_tot  132.390     thumb    141.543          NA          NA            NA
+ serious-only, all-loans models, H=8 2012-2019 calm, low rates    179417  6691  bank_tot   62.946     thumb    101.458          NA          NA            NA
+ serious-only, all-loans models, H=8           2020-2021 COVID     36940  4745  bank_tot   44.024     thumb     74.385          NA          NA            NA
+ serious-only, all-loans models, H=8    2022-2026 rising rates     47761  4524  bank_tot   41.712     thumb     61.468          NA          NA            NA
+                     with 30-89, H=4            1992-2006 calm    135012  9390  bank_cls   22.760  bank_tot     24.615      22.760      32.867        25.909
+                     with 30-89, H=4             2007-2011 GFC    152613  8492 blend_cls   55.734  bank_cls     58.837      58.837      73.950        55.734
+                     with 30-89, H=4 2012-2019 calm, low rates    187444  6980 blend_cls   26.407  bank_cls     26.646      26.646      35.602        26.407
+                     with 30-89, H=4           2020-2021 COVID     38161  4936  bank_cls   17.166 blend_cls     17.225      17.166      25.811        17.225
+                     with 30-89, H=4    2022-2026 rising rates     66102  4638 blend_cls   17.650  bank_cls     17.662      17.662      23.837        17.650
+                     with 30-89, H=8            1992-2006 calm    129950  9083  bank_cls   48.822  bank_tot     53.556      48.822      60.462        55.231
+                     with 30-89, H=8             2007-2011 GFC    146575  8176  bank_cls  124.824 blend_cls    124.891     124.824     167.350       124.891
+                     with 30-89, H=8 2012-2019 calm, low rates    179417  6691 blend_cls   52.837  bank_cls     52.904      52.904      70.616        52.837
+                     with 30-89, H=8           2020-2021 COVID     36940  4745  bank_cls   36.335 blend_cls     36.353      36.335      49.029        36.353
+                     with 30-89, H=8    2022-2026 rising rates     47761  4524 blend_cls   38.487  bank_cls     38.506      38.506      45.703        38.487
+
+Who the dollar bias comes from: own rates by class (with 30-89), by loan-book size. share_of_actual = share of the regime's charge-offs.
+ H                                 group banks bank_qtrs share_of_actual actual_bp agg_bias mean_bias_bp
+ 4                 1992-2006 calm.> $10B   105      1172           0.810    66.882   -0.126      -24.685
+ 4                 1992-2006 calm.$1-10B   510      5263           0.112    39.268   -0.165       -5.371
+ 4            1992-2006 calm.loans < $1B  9037    128577           0.078    24.507   -0.100        0.611
+ 4                  2007-2011 GFC.> $10B   107      1453           0.819   213.326   -0.056      -45.296
+ 4                  2007-2011 GFC.$1-10B   541      7341           0.107   141.498   -0.065      -11.108
+ 4             2007-2011 GFC.loans < $1B  8069    143819           0.074    89.372   -0.084       -5.610
+ 4      2012-2019 calm, low rates.> $10B   137      2855           0.886    63.756    0.020       -2.968
+ 4      2012-2019 calm, low rates.$1-10B   690     12510           0.071    30.605    0.205        8.103
+ 4 2012-2019 calm, low rates.loans < $1B  6589    172079           0.044    21.594    0.470        9.587
+ 4                2020-2021 COVID.> $10B   131       901           0.896    33.697    0.196        4.203
+ 4                2020-2021 COVID.$1-10B   607      4180           0.082    18.529    0.209        4.666
+ 4           2020-2021 COVID.loans < $1B  4356     33080           0.022     7.671    0.712        3.335
+ 4         2022-2026 rising rates.> $10B   137      1796           0.908    68.174   -0.340      -13.096
+ 4         2022-2026 rising rates.$1-10B   744      9034           0.075    33.277   -0.275       -7.033
+ 4    2022-2026 rising rates.loans < $1B  3999     55272           0.018    14.129   -0.193       -4.104
+ 8                 1992-2006 calm.> $10B    98      1066           0.815   160.723   -0.515     -127.773
+ 8                 1992-2006 calm.$1-10B   466      4904           0.107    90.609   -0.496      -43.523
+ 8            1992-2006 calm.loans < $1B  8766    123980           0.078    57.730   -0.388      -12.853
+ 8                  2007-2011 GFC.> $10B    97      1357           0.823   431.519   -0.173     -174.269
+ 8                  2007-2011 GFC.$1-10B   509      6872           0.103   276.323   -0.227      -58.163
+ 8             2007-2011 GFC.loans < $1B  7778    138346           0.074   177.083   -0.177      -27.786
+ 8      2012-2019 calm, low rates.> $10B   135      2781           0.888   123.019   -0.110      -29.145
+ 8      2012-2019 calm, low rates.$1-10B   656     11965           0.072    61.503    0.084       13.434
+ 8 2012-2019 calm, low rates.loans < $1B  6317    164671           0.040    39.396    0.579       20.767
+ 8                2020-2021 COVID.> $10B   123       845           0.891    74.706   -0.257      -14.527
+ 8                2020-2021 COVID.$1-10B   575      4028           0.087    43.420   -0.184       -1.154
+ 8           2020-2021 COVID.loans < $1B  4198     32067           0.022    16.994    0.385        1.790
+ 8         2022-2026 rising rates.> $10B   128      1284           0.907   143.341   -0.638      -61.232
+ 8         2022-2026 rising rates.$1-10B   688      6294           0.075    71.992   -0.515      -28.686
+ 8    2022-2026 rising rates.loans < $1B  3896     40183           0.018    30.403   -0.448      -17.906
+
+3. ADJUSTMENTS FOR THE LAG (on own-rates-by-class): A1 last 4 quarters only; A2 run-rate floor; A3 jump trigger.
+              set                    regime      model     as_of quarters banks bank_qtrs actual_bp agg_bias mean_bias_bp  mae_bp rank_corr
+ adjustments, H=8            1992-2006 calm   bank_cls 2003-2006       16  9083    129950   131.455   -0.503      -14.953  48.822     0.495
+ adjustments, H=8            1992-2006 calm  A1_recent 2003-2006       16  9083    129950   131.455   -0.532      -17.233  48.643     0.490
+ adjustments, H=8            1992-2006 calm A2_runrate 2003-2006       16  9083    129950   131.455   -0.160       11.004  57.183     0.492
+ adjustments, H=8            1992-2006 calm    A3_jump 2003-2006       16  9083    129950   131.455   -0.498      -11.716  50.422     0.491
+ adjustments, H=8             2007-2011 GFC   bank_cls 2007-2011       20  8176    146575   370.837   -0.179      -30.566 124.824     0.533
+ adjustments, H=8             2007-2011 GFC  A1_recent 2007-2011       20  8176    146575   370.837   -0.148      -24.336 126.185     0.536
+ adjustments, H=8             2007-2011 GFC A2_runrate 2007-2011       20  8176    146575   370.837    0.069       12.344 138.719     0.521
+ adjustments, H=8             2007-2011 GFC    A3_jump 2007-2011       20  8176    146575   370.837   -0.172      -22.282 124.449     0.542
+ adjustments, H=8 2012-2019 calm, low rates   bank_cls 2012-2019       32  6691    179417   106.365   -0.068       19.504  52.904     0.492
+ adjustments, H=8 2012-2019 calm, low rates  A1_recent 2012-2019       32  6691    179417   106.365   -0.303        9.460  48.097     0.510
+ adjustments, H=8 2012-2019 calm, low rates A2_runrate 2012-2019       32  6691    179417   106.365    0.316       42.467  64.769     0.493
+ adjustments, H=8 2012-2019 calm, low rates    A3_jump 2012-2019       32  6691    179417   106.365   -0.064       22.697  55.035     0.490
+ adjustments, H=8           2020-2021 COVID   bank_cls 2020-2021        8  4745     36940    65.690   -0.237        1.096  36.335     0.374
+ adjustments, H=8           2020-2021 COVID  A1_recent 2020-2021        8  4745     36940    65.690   -0.328       -3.754  34.512     0.386
+ adjustments, H=8           2020-2021 COVID A2_runrate 2020-2021        8  4745     36940    65.690    0.375       17.766  41.146     0.359
+ adjustments, H=8           2020-2021 COVID    A3_jump 2020-2021        8  4745     36940    65.690   -0.200        4.374  39.119     0.369
+ adjustments, H=8    2022-2026 rising rates   bank_cls 2022-2024       11  4524     47761   125.562   -0.626      -20.491  38.506     0.479
+ adjustments, H=8    2022-2026 rising rates  A1_recent 2022-2024       11  4524     47761   125.562   -0.659      -24.990  38.513     0.490
+ adjustments, H=8    2022-2026 rising rates A2_runrate 2022-2024       11  4524     47761   125.562   -0.337       -4.299  34.510     0.490
+ adjustments, H=8    2022-2026 rising rates    A3_jump 2022-2024       11  4524     47761   125.562   -0.624      -18.259  39.927     0.477
+ adjustments, H=8     turn: as-of 2006-2008   bank_cls 2006-2008       12  8419     93088   346.249   -0.742      -87.414 108.682     0.472
+ adjustments, H=8     turn: as-of 2006-2008  A1_recent 2006-2008       12  8419     93088   346.249   -0.715      -85.535 108.817     0.478
+ adjustments, H=8     turn: as-of 2006-2008 A2_runrate 2006-2008       12  8419     93088   346.249   -0.618      -65.360 106.497     0.469
+ adjustments, H=8     turn: as-of 2006-2008    A3_jump 2006-2008       12  8419     93088   346.249   -0.736      -80.411 107.222     0.480
+ adjustments, H=4            1992-2006 calm   bank_cls 2003-2006       16  9390    135012    55.112   -0.128        0.158  22.760     0.541
+ adjustments, H=4            1992-2006 calm  A1_recent 2003-2006       16  9390    135012    55.112   -0.182       -1.472  22.562     0.541
+ adjustments, H=4            1992-2006 calm A2_runrate 2003-2006       16  9390    135012    55.112    0.088       11.130  27.853     0.524
+ adjustments, H=4            1992-2006 calm    A3_jump 2003-2006       16  9390    135012    55.112   -0.111        4.634  25.877     0.534
+ adjustments, H=4             2007-2011 GFC   bank_cls 2007-2011       20  8492    152613   184.325   -0.059       -6.253  58.837     0.629
+ adjustments, H=4             2007-2011 GFC  A1_recent 2007-2011       20  8492    152613   184.325    0.011       -1.907  60.531     0.629
+ adjustments, H=4             2007-2011 GFC A2_runrate 2007-2011       20  8492    152613   184.325    0.078       12.405  65.783     0.611
+ adjustments, H=4             2007-2011 GFC    A3_jump 2007-2011       20  8492    152613   184.325   -0.017        8.579  63.936     0.630
+ adjustments, H=4 2012-2019 calm, low rates   bank_cls 2012-2019       32  6980    187444    54.892    0.053        9.297  26.646     0.509
+ adjustments, H=4 2012-2019 calm, low rates  A1_recent 2012-2019       32  6980    187444    54.892   -0.132        4.492  25.166     0.515
+ adjustments, H=4 2012-2019 calm, low rates A2_runrate 2012-2019       32  6980    187444    54.892    0.264       19.782  32.666     0.492
+ adjustments, H=4 2012-2019 calm, low rates    A3_jump 2012-2019       32  6980    187444    54.892    0.065       14.132  30.436     0.502
+ adjustments, H=4           2020-2021 COVID   bank_cls 2020-2021        8  4936     38161    29.519    0.209        3.501  17.166     0.367
+ adjustments, H=4           2020-2021 COVID  A1_recent 2020-2021        8  4936     38161    29.519    0.137        0.877  16.280     0.371
+ adjustments, H=4           2020-2021 COVID A2_runrate 2020-2021        8  4936     38161    29.519    0.625       10.681  20.097     0.345
+ adjustments, H=4           2020-2021 COVID    A3_jump 2020-2021        8  4936     38161    29.519    0.306        7.777  21.025     0.361
+ adjustments, H=4    2022-2026 rising rates   bank_cls 2022-2025       15  4638     66102    59.491   -0.333       -4.748  17.662     0.489
+ adjustments, H=4    2022-2026 rising rates  A1_recent 2022-2025       15  4638     66102    59.491   -0.329       -6.484  17.592     0.495
+ adjustments, H=4    2022-2026 rising rates A2_runrate 2022-2025       15  4638     66102    59.491   -0.153        2.230  17.300     0.480
+ adjustments, H=4    2022-2026 rising rates    A3_jump 2022-2025       15  4638     66102    59.491   -0.324       -1.259  20.273     0.484
+ adjustments, H=4     turn: as-of 2006-2008   bank_cls 2006-2008       12  8749     96916   127.499   -0.477      -20.578  40.014     0.559
+ adjustments, H=4     turn: as-of 2006-2008  A1_recent 2006-2008       12  8749     96916   127.499   -0.393      -19.072  40.357     0.563
+ adjustments, H=4     turn: as-of 2006-2008 A2_runrate 2006-2008       12  8749     96916   127.499   -0.416      -11.758  41.417     0.548
+ adjustments, H=4     turn: as-of 2006-2008    A3_jump 2006-2008       12  8749     96916   127.499   -0.436       -9.650  42.535     0.566
+
+Jump trigger fires on 49651 bank-quarters (7660 banks) over 2003-2026.
+
+4. FAILURE BACKTEST BY REGIME (fail within a year after the report is public; flag = equity after hidden losses < 2% of assets).
+AUC with a 90% range from resampling failed banks. Reports whose year is not over by 2026-11-28 are dropped unless the bank failed.
+                                                group                    regime           score     as_of bank_qtrs failed_banks fail_bankqtrs   auc auc_lo90 auc_hi90 caught_worst5 flag_caught flag_false_bankqtrs
+ A: reported equity vs credit (serious-only), 1986 on 1984-1991 S&L / early 90s           eq_ta 1986-1991    347275         1496          5350 0.939    0.935    0.944          1330        1111                3831
+ A: reported equity vs credit (serious-only), 1986 on 1984-1991 S&L / early 90s        cr_sonly 1986-1991    347275         1496          5350 0.954    0.950    0.958          1357        1320                9794
+ A: reported equity vs credit (serious-only), 1986 on            1992-2006 calm           eq_ta 1992-2006    650923          230           673 0.881    0.856    0.905           181         119                 934
+ A: reported equity vs credit (serious-only), 1986 on            1992-2006 calm        cr_sonly 1992-2006    650923          230           673 0.899    0.875    0.922           191         155                1867
+ A: reported equity vs credit (serious-only), 1986 on             2007-2011 GFC           eq_ta 2007-2011    162844          482          1876 0.911    0.899    0.921           445         217                  85
+ A: reported equity vs credit (serious-only), 1986 on             2007-2011 GFC        cr_sonly 2007-2011    162844          482          1876 0.941    0.931    0.950           449         425                1918
+ A: reported equity vs credit (serious-only), 1986 on 2012-2019 calm, low rates           eq_ta 2012-2019    200215           99           319 0.974    0.958    0.987            96          65                 113
+ A: reported equity vs credit (serious-only), 1986 on 2012-2019 calm, low rates        cr_sonly 2012-2019    200215           99           319 0.978    0.962    0.990            96          85                 708
+ A: reported equity vs credit (serious-only), 1986 on           2020-2021 COVID           eq_ta 2020-2021     40281            2             4 1.000    0.999    1.000             2           1                   3
+ A: reported equity vs credit (serious-only), 1986 on           2020-2021 COVID        cr_sonly 2020-2021     40281            2             4 1.000    0.999    1.000             2           1                  15
+ A: reported equity vs credit (serious-only), 1986 on    2022-2026 rising rates           eq_ta 2022-2026     69715           14            56 0.698    0.574    0.816             5           3                 559
+ A: reported equity vs credit (serious-only), 1986 on    2022-2026 rising rates        cr_sonly 2022-2026     69715           14            56 0.701    0.577    0.819             5           6                 583
+         B: credit piece and its adjustments, 2003 on            1992-2006 calm           eq_ta 2003-2006    145095            9            26 0.782    0.590    0.905             4           0                  14
+         B: credit piece and its adjustments, 2003 on            1992-2006 calm         cr_base 2003-2006    145095            9            26 0.792    0.594    0.923             5           1                  75
+         B: credit piece and its adjustments, 2003 on            1992-2006 calm    cr_A1_recent 2003-2006    145095            9            26 0.796    0.596    0.924             5           2                  74
+         B: credit piece and its adjustments, 2003 on            1992-2006 calm   cr_A2_runrate 2003-2006    145095            9            26 0.800    0.602    0.928             5           2                 196
+         B: credit piece and its adjustments, 2003 on            1992-2006 calm      cr_A3_jump 2003-2006    145095            9            26 0.799    0.603    0.925             6           2                  79
+         B: credit piece and its adjustments, 2003 on             2007-2011 GFC           eq_ta 2007-2011    162843          482          1876 0.911    0.899    0.921           445         217                  85
+         B: credit piece and its adjustments, 2003 on             2007-2011 GFC         cr_base 2007-2011    162843          482          1876 0.941    0.931    0.950           452         419                1686
+         B: credit piece and its adjustments, 2003 on             2007-2011 GFC    cr_A1_recent 2007-2011    162843          482          1876 0.944    0.934    0.953           448         420                1852
+         B: credit piece and its adjustments, 2003 on             2007-2011 GFC   cr_A2_runrate 2007-2011    162843          482          1876 0.942    0.933    0.951           450         426                2407
+         B: credit piece and its adjustments, 2003 on             2007-2011 GFC      cr_A3_jump 2007-2011    162843          482          1876 0.944    0.934    0.952           449         423                1720
+         B: credit piece and its adjustments, 2003 on 2012-2019 calm, low rates           eq_ta 2012-2019    200215           99           319 0.974    0.958    0.987            96          65                 113
+         B: credit piece and its adjustments, 2003 on 2012-2019 calm, low rates         cr_base 2012-2019    200215           99           319 0.978    0.962    0.991            96          82                 545
+         B: credit piece and its adjustments, 2003 on 2012-2019 calm, low rates    cr_A1_recent 2012-2019    200215           99           319 0.978    0.962    0.991            96          82                 417
+         B: credit piece and its adjustments, 2003 on 2012-2019 calm, low rates   cr_A2_runrate 2012-2019    200215           99           319 0.978    0.961    0.990            96          85                 806
+         B: credit piece and its adjustments, 2003 on 2012-2019 calm, low rates      cr_A3_jump 2012-2019    200215           99           319 0.978    0.962    0.991            96          82                 559
+         B: credit piece and its adjustments, 2003 on           2020-2021 COVID           eq_ta 2020-2021     40281            2             4 1.000    0.999    1.000             2           1                   3
+         B: credit piece and its adjustments, 2003 on           2020-2021 COVID         cr_base 2020-2021     40281            2             4 0.999    0.999    1.000             2           1                  10
+         B: credit piece and its adjustments, 2003 on           2020-2021 COVID    cr_A1_recent 2020-2021     40281            2             4 0.999    0.999    0.999             2           1                  13
+         B: credit piece and its adjustments, 2003 on           2020-2021 COVID   cr_A2_runrate 2020-2021     40281            2             4 0.999    0.999    0.999             2           2                  12
+         B: credit piece and its adjustments, 2003 on           2020-2021 COVID      cr_A3_jump 2020-2021     40281            2             4 0.999    0.999    0.999             2           1                  15
+         B: credit piece and its adjustments, 2003 on    2022-2026 rising rates           eq_ta 2022-2026     69715           14            56 0.698    0.574    0.816             5           3                 559
+         B: credit piece and its adjustments, 2003 on    2022-2026 rising rates         cr_base 2022-2026     69715           14            56 0.701    0.578    0.814             5           7                 578
+         B: credit piece and its adjustments, 2003 on    2022-2026 rising rates    cr_A1_recent 2022-2026     69715           14            56 0.701    0.576    0.820             5           6                 580
+         B: credit piece and its adjustments, 2003 on    2022-2026 rising rates   cr_A2_runrate 2022-2026     69715           14            56 0.711    0.597    0.821             5           7                 625
+         B: credit piece and its adjustments, 2003 on    2022-2026 rising rates      cr_A3_jump 2022-2026     69715           14            56 0.700    0.578    0.813             5           7                 581
+                    C: rate vs rate + credit, 2003 on            1992-2006 calm            rate 2003-2006    130825            7            21 0.890    0.821    0.955             4           2                  30
+                    C: rate vs rate + credit, 2003 on            1992-2006 calm       comb_base 2003-2006    130825            7            21 0.905    0.835    0.965             5           2                  80
+                    C: rate vs rate + credit, 2003 on            1992-2006 calm  comb_A1_recent 2003-2006    130825            7            21 0.911    0.842    0.965             5           3                  84
+                    C: rate vs rate + credit, 2003 on            1992-2006 calm comb_A2_runrate 2003-2006    130825            7            21 0.917    0.847    0.973             5           3                 194
+                    C: rate vs rate + credit, 2003 on            1992-2006 calm    comb_A3_jump 2003-2006    130825            7            21 0.914    0.847    0.973             6           3                  84
+                    C: rate vs rate + credit, 2003 on             2007-2011 GFC            rate 2007-2011    147375          420          1634 0.914    0.902    0.925           391         200                  99
+                    C: rate vs rate + credit, 2003 on             2007-2011 GFC       comb_base 2007-2011    147375          420          1634 0.943    0.933    0.953           394         373                1588
+                    C: rate vs rate + credit, 2003 on             2007-2011 GFC  comb_A1_recent 2007-2011    147375          420          1634 0.945    0.935    0.955           394         372                1726
+                    C: rate vs rate + credit, 2003 on             2007-2011 GFC comb_A2_runrate 2007-2011    147375          420          1634 0.943    0.934    0.953           395         379                2248
+                    C: rate vs rate + credit, 2003 on             2007-2011 GFC    comb_A3_jump 2007-2011    147375          420          1634 0.945    0.935    0.955           394         376                1613
+                    C: rate vs rate + credit, 2003 on 2012-2019 calm, low rates            rate 2012-2019    200215           99           319 0.973    0.957    0.987            96          66                 118
+                    C: rate vs rate + credit, 2003 on 2012-2019 calm, low rates       comb_base 2012-2019    200215           99           319 0.978    0.961    0.990            96          83                 550
+                    C: rate vs rate + credit, 2003 on 2012-2019 calm, low rates  comb_A1_recent 2012-2019    200215           99           319 0.978    0.961    0.991            96          83                 424
+                    C: rate vs rate + credit, 2003 on 2012-2019 calm, low rates comb_A2_runrate 2012-2019    200215           99           319 0.977    0.960    0.990            96          86                 813
+                    C: rate vs rate + credit, 2003 on 2012-2019 calm, low rates    comb_A3_jump 2012-2019    200215           99           319 0.978    0.961    0.991            96          83                 567
+                    C: rate vs rate + credit, 2003 on           2020-2021 COVID            rate 2020-2021     40281            2             4 0.999    0.999    1.000             2           1                   3
+                    C: rate vs rate + credit, 2003 on           2020-2021 COVID       comb_base 2020-2021     40281            2             4 0.999    0.999    1.000             2           1                  11
+                    C: rate vs rate + credit, 2003 on           2020-2021 COVID  comb_A1_recent 2020-2021     40281            2             4 0.999    0.999    0.999             2           1                  13
+                    C: rate vs rate + credit, 2003 on           2020-2021 COVID comb_A2_runrate 2020-2021     40281            2             4 0.999    0.999    0.999             2           2                  13
+                    C: rate vs rate + credit, 2003 on           2020-2021 COVID    comb_A3_jump 2020-2021     40281            2             4 0.999    0.999    0.999             2           1                  16
+                    C: rate vs rate + credit, 2003 on    2022-2026 rising rates            rate 2022-2026     69715           14            56 0.743    0.626    0.847             9           8                4854
+                    C: rate vs rate + credit, 2003 on    2022-2026 rising rates       comb_base 2022-2026     69715           14            56 0.753    0.636    0.859            10          10                4877
+                    C: rate vs rate + credit, 2003 on    2022-2026 rising rates  comb_A1_recent 2022-2026     69715           14            56 0.755    0.633    0.861            10          10                4888
+                    C: rate vs rate + credit, 2003 on    2022-2026 rising rates comb_A2_runrate 2022-2026     69715           14            56 0.753    0.636    0.859            10          10                4927
+                    C: rate vs rate + credit, 2003 on    2022-2026 rising rates    comb_A3_jump 2022-2026     69715           14            56 0.753    0.636    0.859            10          10                4885
+ flag_false_rate                         note
+           0.011                             
+           0.029                             
+           0.001                             
+           0.003                             
+           0.001                             
+           0.012                             
+           0.001                             
+           0.004                             
+           0.000 too few failures to conclude
+           0.000 too few failures to conclude
+           0.008 too few failures to conclude
+           0.008 too few failures to conclude
+           0.000 too few failures to conclude
+           0.001 too few failures to conclude
+           0.001 too few failures to conclude
+           0.001 too few failures to conclude
+           0.001 too few failures to conclude
+           0.001                             
+           0.010                             
+           0.012                             
+           0.015                             
+           0.011                             
+           0.001                             
+           0.003                             
+           0.002                             
+           0.004                             
+           0.003                             
+           0.000 too few failures to conclude
+           0.000 too few failures to conclude
+           0.000 too few failures to conclude
+           0.000 too few failures to conclude
+           0.000 too few failures to conclude
+           0.008 too few failures to conclude
+           0.008 too few failures to conclude
+           0.008 too few failures to conclude
+           0.009 too few failures to conclude
+           0.008 too few failures to conclude
+           0.000 too few failures to conclude
+           0.001 too few failures to conclude
+           0.001 too few failures to conclude
+           0.001 too few failures to conclude
+           0.001 too few failures to conclude
+           0.001                             
+           0.011                             
+           0.012                             
+           0.015                             
+           0.011                             
+           0.001                             
+           0.003                             
+           0.002                             
+           0.004                             
+           0.003                             
+           0.000 too few failures to conclude
+           0.000 too few failures to conclude
+           0.000 too few failures to conclude
+           0.000 too few failures to conclude
+           0.000 too few failures to conclude
+           0.070 too few failures to conclude
+           0.070 too few failures to conclude
+           0.070 too few failures to conclude
+           0.071 too few failures to conclude
+           0.070 too few failures to conclude
+
+5. VERDICT on each adjustment (rules in regimes.R, section 4):
+ adjustment wins_2022_oos no_worse_2022_backtest
+  A1_recent         FALSE                  FALSE
+ A2_runrate          TRUE                  FALSE
+    A3_jump         FALSE                  FALSE
+                                                                                                                                                                                                                                                                              breaks_elsewhere
+                                                                                                                                                                                                                                                                                          none
+ 1992-2006 calm: MAE 49 -> 57 bp; 1992-2006 calm: false flags 0.05% -> 0.14%; 2007-2011 GFC: MAE 125 -> 139 bp; 2007-2011 GFC: false flags 1.05% -> 1.50%; 2012-2019 calm, low rates: MAE 53 -> 65 bp; 2012-2019 calm, low rates: false flags 0.27% -> 0.40%; 2020-2021 COVID: MAE 36 -> 41 bp
+                                                                                                                                                                                                                                                              2020-2021 COVID: MAE 36 -> 39 bp
+  keep
+ FALSE
+ FALSE
+ FALSE

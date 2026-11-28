@@ -91,3 +91,63 @@ p6 <- ggplot(ul, aes(t, v, colour = s, group = s)) + geom_hline(yintercept = 0, 
        subtitle = "Failed 2026-11-27. The credit part appears only in the 2026 Q3 report, when nonaccrual loans jumped to $2.2B.",
        x = NULL, y = NULL)
 save(p6, "ufb.png", h = 4.5)
+
+# 6-8. Regimes (regimes.R)
+ri <- rd("regime_indicators.csv")
+ri <- ri[ri$year <= 2025, ]   # 2026 has no Q4 yet
+REG_FROM <- c(1984, 1992, 2007, 2012, 2020, 2022)
+REG_SHORT <- c("S&L", "calm", "GFC", "calm, low rates", "COVID", "rising rates")
+rb <- data.frame(x0 = REG_FROM, x1 = c(REG_FROM[-1], 2026), lab = REG_SHORT)
+rb$fill <- rep(c("#f1f0ec", "#ffffff"), length.out = nrow(rb))
+ind_long <- rbind(
+  data.frame(year = ri$year, v = 100 * ri$nco_rate, m = "Net charge-offs, % of loans"),
+  data.frame(year = ri$year, v = 100 * ri$serious_share, m = "90+ days late or nonaccrual, % of loans (Q4)"),
+  data.frame(year = ri$year, v = 100 * ri$p3_share, m = "30-89 days late, % of loans (Q4; reported from 2001)"),
+  data.frame(year = ri$year, v = ri$failures, m = "Failures and assistance, number"),
+  data.frame(year = ri$year, v = ri$t10, m = "10-year Treasury, %"))
+ind_long$m <- factor(ind_long$m, levels = unique(ind_long$m))
+# regime names at each band's left edge, clear of the line peaks, in the top panel
+lab <- data.frame(x = rb$x0 + 0.2, lab = rb$lab, m = factor(levels(ind_long$m)[1], levels = levels(ind_long$m)))
+p7 <- ggplot(ind_long, aes(year + 0.5, v)) +
+  geom_rect(data = rb, aes(xmin = x0, xmax = x1, ymin = -Inf, ymax = Inf, fill = I(fill)), inherit.aes = FALSE) +
+  geom_line(colour = SLOT[1], linewidth = 0.7, na.rm = TRUE) +
+  geom_text(data = lab, aes(x, Inf, label = lab), vjust = 1.3, hjust = 0, size = 2.8, colour = INK, inherit.aes = FALSE) +
+  facet_wrap(~m, ncol = 1, scales = "free_y") + theme_cl +
+  labs(title = "The six regimes and the data behind their boundaries", x = NULL, y = NULL,
+       subtitle = "All banks summed, by year. Bands: 1984-91, 1992-2006, 2007-11, 2012-19, 2020-21, 2022-26.")
+save(p7, "regimes.png", w = 10, h = 10)
+
+o <- rd("regime_oos.csv")
+o <- rbind(o[o$set == "serious-only, all-loans models, H=8", ], o[o$set == "with 30-89, H=8" & o$model %in% c("bank_cls", "ind_cls", "blend_cls"), ])
+o$panel <- ifelse(grepl("^serious", o$set), "Without 30-89 (all regimes)", "With 30-89 (2003 on)")
+o$panel <- factor(o$panel, levels = c("Without 30-89 (all regimes)", "With 30-89 (2003 on)"))
+REG_NAMES <- unique(rd("regime_oos.csv")$regime)   # in time order (regimes.R writes them so)
+REG_NAMES <- REG_NAMES[order(as.integer(substr(REG_NAMES, 1, 4)))]
+xl <- sprintf("%s\n%s\n%sk", o$as_of, REG_SHORT[match(o$regime, REG_NAMES)], round(o$bank_qtrs / 1000))
+o$x <- factor(xl, levels = unique(xl[order(match(o$regime, REG_NAMES))]))
+o$lab <- factor(SHORT[o$model], levels = SHORT)
+p8 <- ggplot(o, aes(x, 100 * agg_bias, colour = lab, group = lab)) + geom_hline(yintercept = 0, colour = INK, linewidth = 0.3) +
+  geom_line(linewidth = 0.6) + geom_point(size = 2.6) + facet_wrap(~panel, nrow = 1, scales = "free_x") +
+  scale_colour_manual(values = setNames(SLOT[c(4, 2, 7, 1, 3, 5, 6)], SHORT), name = NULL) + theme_cl +
+  labs(title = "Predicted vs actual charge-offs over the next 8 quarters, by regime: dollar bias, %",
+       subtitle = "Below 0 = too low. Out of sample. Under each regime: the years the predictions were made, and thousands of bank-quarters.",
+       x = NULL, y = NULL)
+save(p8, "regime_bias.png", w = 12, h = 5.5)
+
+b <- rd("regime_backtest.csv")
+b <- b[(grepl("^A", b$group)) | (grepl("^C", b$group) & b$score %in% c("rate", "comb_base")), ]
+SC <- c(eq_ta = "Reported equity / assets", cr_sonly = "After credit hidden loss (no 30-89)",
+        rate = "After rate hidden loss (today's score)", comb_base = "After rate + credit hidden loss")
+b$lab <- factor(SC[b$score], levels = SC)
+b$panel <- ifelse(grepl("^A", b$group), "Credit piece alone, 1986 on", "Added to today's rate score, 2003 on")
+b$panel <- factor(b$panel, levels = unique(b$panel))
+bl <- sprintf("%s %s\n%d failed banks", sub(" .*", "", b$regime), REG_SHORT[match(b$regime, REG_NAMES)], b$failed_banks)
+b$x <- factor(bl, levels = unique(bl[order(match(b$regime, REG_NAMES))]))
+p9 <- ggplot(b, aes(x, auc, colour = lab)) + geom_hline(yintercept = 0.5, colour = "#b5b4ad", linewidth = 0.3) +
+  geom_pointrange(aes(ymin = auc_lo90, ymax = auc_hi90), position = position_dodge(width = 0.5), size = 0.35) +
+  facet_wrap(~panel, ncol = 1, scales = "free_x") +
+  scale_colour_manual(values = setNames(SLOT[c(4, 1, 2, 7)], SC), name = NULL) + theme_cl +
+  labs(title = "Failure backtest by regime: AUC with 90% range (1 = perfect, 0.5 = coin flip)",
+       subtitle = "Fails within a year after the report is public. Under 20 failed banks: too few to conclude anything.",
+       x = NULL, y = NULL)
+save(p9, "regime_backtest.png", w = 12, h = 7)

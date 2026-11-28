@@ -2,7 +2,9 @@
 
 Status: research and design only (Daniel, 2026-11-28). Nothing here is
 wired into a mart, the score or the app. The prototype in
-`research/credit-loss/score.R` exists only to test the estimates.
+`research/credit-loss/score.R` exists only to test the estimates. Second
+pass (same day): every result by rate and credit regime, with sample
+sizes, plus three tested and rejected fixes for the lag ("By regime").
 
 ## Why
 
@@ -17,48 +19,87 @@ adding them have ranked failed banks worse ahead of failure?
 
 ## Results in one screen
 
-1. **The bank's own rates beat industry rates.** Out of sample, 2003-2024,
-   540,643 bank-quarters: the error per bank in predicting the next 8
-   quarters' net charge-offs is 69 bp of loans with the bank's own rates by
-   loan class, 75 with its own all-loans rate, 91 with industry rates by
-   class, 98 with "90% of nonaccrual" and 129 with one industry rate.
-   Rank correlation with what actually happened: 0.53 / 0.54 / 0.51 / 0.39
-   / 0.48.
-2. **Loan classes really differ.** Industry charge-offs per $ of problem
-   loans (median year, 2001-2024): farmland 0.05, 1-4 family 0.12,
-   multifamily 0.14, construction 0.16, nonfarm CRE 0.20, C&I 0.84, other
-   0.86, consumer 3.15. Class detail cuts the industry model's error by
-   30%, and the bank-own model's by 7% (lower error in 20 of 22 years).
-3. **Blending toward industry is a tie at best, and loses where it should
-   help.** Over all years the bank's own class rates (69 bp) edge the
-   blend (71). The blend wins 13 of 22 single years by a few bp. But on
-   banks with under 20 usable quarters, the case the blend is for, the
-   bank's own rates win clearly (75 vs 80 bp; rank correlation 0.48 vs
-   0.42). Recommendation: the bank's own rates by class, falling back to
-   the industry class rate only where the bank has no usable history for
-   that class.
-4. **Size: conservative, not aggressive.** Per bank, the chosen model is
-   unbiased on average (-7 bp). In dollars it predicts 25% less than
-   actually gets charged off (card lenders lose more than their problem
-   loans; the cap below). In stress years it is 31% low, in 2011-19 8%
-   high. For failed banks it finds a median 23% of the loss their last
-   report did not show.
-5. **It lags.** Rates learn from realised charge-offs, so they trail the
-   cycle by about 1.5 years: too low going into 2008, too high in 2011-13
-   (`oos_industry.png`).
-6. **Backtest (511 failed banks, 1997-2026).** AUC rises from 0.919 (rate
-   hidden loss) to 0.943 (rate + credit). With a flag at "equity after
-   hidden losses below 2% of assets", failed banks flagged go from 273 to
-   443 and the share of flags that failed within a year from 6.7% to
-   14.8%, while non-failing bank-quarters flagged go from 0.9% to 1.2%.
-   Almost all of the gain is 2008-2012.
-7. **UFB: caught one report before failure, not earlier.** Through 2026 Q2
-   it reported only $16M of nonaccrual loans against an $82M allowance, so
-   nothing is hidden. The Q3 report (public about 2 weeks before failure)
-   shows $2,159M of nonaccrual loans (71% of loans), a $362M charge-off
-   and a $6M allowance. Credit hidden loss: $2.14B. With the rate piece,
-   $2.31B, against $2.22B actually unshown (FDIC loss plus reported
-   equity). UFB moves from the 4.8th percentile to the worst bank.
+"Error" below is the mean absolute error per bank, in basis points (bp)
+of loans, predicting the next 8 quarters' net charge-offs out of sample.
+"Bias" is total predicted ÷ total actual − 1, in dollars. Bank-quarter
+counts are large, but they overlap: the same bank appears every quarter
+with overlapping 8-quarter windows. So the effective sample is much
+smaller than the count, and the error figures carry no confidence range
+(see "What we cannot conclude").
+
+1. **Which method wins is stable across regimes; how big the estimate is
+   is not.**
+   - The bank's own rates by class give the lowest error in every regime
+     with class data (1993 on). The same blended toward industry ties it
+     (within 1 bp) everywhere except 2003-06, where the bank's own is 6 bp
+     better. Industry by class is 19-35% worse with 30-89
+     (5-19% worse without it), and "90% of nonaccrual" is never best.
+   - Only in 1986-91 (all-loans data, at most 7 years of history per
+     bank) does the bank's own rate merely tie industry on error: 143 vs
+     141 bp, 285,154 bank-quarters. It still ranks banks better
+     (correlation 0.50 vs 0.43).
+2. **Bias swings by regime, and today is the worst.** Dollar bias of the
+   chosen model (own by class, with 30-89; the bank-quarter count is
+   beside each):
+
+   | Predictions made in | Bias | Count |
+   |---|---|---|
+   | 2003-06 | -50% | 129,950 |
+   | 2007-11 | -18% | 146,575 |
+   | 2012-19 | -7% | 179,417 |
+   | 2020-21 | -24% | 36,940 |
+   | 2022-24 | -63% | 47,761 |
+
+   In 2022-24 it is -45% even for banks under $1B of loans. Over 4
+   quarters (2022-25, 66,102 bank-quarters) it is -33%. **Today the
+   credit estimate is a floor, not an estimate.** Its ranking still
+   works: correlation 0.48 in 2022-24, about the same as the calm years.
+3. **Where it breaks:**
+   - **Turning points.** Predictions made in 2006-08 came out 74% low
+     (93,088 bank-quarters): the problem loans did not exist yet.
+   - **COVID.** Forbearance and stimulus pushed 30-89 and charge-offs to
+     record lows in 2021. Ranking power fell to its weakest (correlation
+     0.37), and the 4-quarter bias flipped to +21%.
+   - **Today.** Charge-offs per $ of problem loans went from 0.5-0.7
+     (2020-21) to 1.4-1.6 (2022-24), and rates built on 8-quarter-old
+     outcomes have not caught up.
+4. **None of the three simple fixes for the lag survived** the rules fixed
+   in advance (recent quarters only; a floor at the current charge-off
+   pace; a trigger when problem loans double).
+   - The run-rate floor is the only one that helps today: 2022-24 error
+     39 → 35 bp, bias -63% → -34%.
+   - But it raises error by 11-22% and false flags by up to 2.6 times in
+     the other regimes, so it is rejected.
+5. **The failure backtest helps where failures are many, and says nothing
+   where they are few.** Credit piece vs reported equity (AUC, 90% range
+   from resampling failed banks):
+   - 1986-91 (1,496 failed banks): 0.954 [0.950-0.958] vs 0.939
+     [0.935-0.944].
+   - 2007-11 (482): 0.941 [0.931-0.950] vs 0.911 [0.899-0.921].
+   - 1992-2006 (230) and 2012-19 (99): small gains, overlapping ranges.
+   - 2020-21 (2 failed banks) and 2022-26 (14; 0.70 vs 0.70, range
+     0.57-0.82): **too few to conclude anything.**
+   - The price, at "equity after hidden losses < 2% of assets": false flags
+     rise from 0.1% of healthy bank-quarters to 0.3% (1992-2006), 1.2%
+     (2007-11) and 0.4% (2012-19), and from 1.1% to 2.9% in 1986-91.
+6. **Classes really differ** (industry charge-offs per $ of problem loans,
+   median year 2001-2024): farmland 0.05, 1-4 family 0.12, multifamily
+   0.14, construction 0.16, nonfarm CRE 0.20, C&I 0.84, other 0.86,
+   consumer 3.15.
+7. **UFB is the "allowance far below problem loans" case.** Raw 2026 Q3:
+   - Nonaccrual $2,159.1M of $3,059.4M loans (70.6%), against an
+     allowance of $6.3M: 0.29% of the nonaccrual. Only 0.08% of banks with
+     problem loans that quarter had lower coverage; the median bank's
+     allowance is 2.0 times its problem loans.
+   - The allowance does not roll forward: $81.7M (Q2) + $319.0M provision
+     − $362.5M net charge-offs = $38.3M, not $6.3M. That is $31.9M the
+     fields we hold do not explain.
+   - Because the allowance is almost zero, nearly the whole expected loss
+     ($2.14B) counts as hidden. Rate + credit: $2.31B, against the $2.22B
+     the report did not show (FDIC loss $1.83B + equity $0.39B).
+   - This shows only in that last report, about 2 weeks before failure.
+     Through Q2, UFB reported $16M of nonaccrual against an $82M allowance,
+     and no method built on reported past-due loans could have seen it.
 
 ## Data
 
@@ -67,7 +108,7 @@ All from the FDIC API (`/banks/financials`), $ thousands, every bank,
 
 | What | Fields | From | Notes |
 |---|---|---|---|
-| 30-89 days past due, still accruing | `P3LNLS`, `P3<class>` | **2001 Q1** | Not in the API before 2001 (`P3ASSET` too). So every rate that uses 30-89 starts in 2001 and the 1989-91 stress cannot be tested |
+| 30-89 days past due, still accruing | `P3LNLS`, `P3<class>` | **2001 Q1** | Not in the API before 2001 (`P3ASSET` too). So every rate that uses 30-89 starts in 2001. Before that only the serious-only variant (no roll step) can be tested |
 | 90+ days past due, still accruing | `P9LNLS`, `P9<class>` | 1984 (total), 1991 (classes) | RC-N column B |
 | Nonaccrual | `NALNLS`, `NA<class>` | 1984 / 1991 | RC-N column C. A loan is in at most one of the three columns |
 | Net charge-offs, quarter | `NTLNLSQ`, `NTRERESQ`, `NTREAGQ`, `NTCIQ`, `NTCONQ` | 1984 / 1990 | Quarterly fields |
@@ -167,7 +208,9 @@ The same function gives the out-of-sample test and today's number
 3. **L <= 1** ("a dollar of problem loans predicts at most a dollar of
    loss") keeps EL below the problem loans, and so below the loan book, even
    when a bank's recent history explodes (UFB). Tested against L <= 2:
-   per-bank error +16%, dollar bias -25% becomes +6% (open question 2).
+   per-bank error +16%, dollar bias -25% becomes +6%, pooled over
+   2003-2024. By regime the L <= 1 bias runs from -7% to -63% (open
+   question 2).
 4. **Horizon 8 quarters**, about how long problem loans take to resolve.
    4 quarters is more accurate (33 vs 69 bp) and unbiased in dollars
    (-7%), but it leaves out losses that come in year 2.
@@ -240,7 +283,8 @@ What these show (charts: `class_chargeoffs.png`, `class_loss_rate.png`,
 - **The real-estate loss rate is set by timing, not by the class.** It
   peaks as a downturn starts (problem stocks still small, charge-offs
   arriving) and falls once the stock has piled up. For all loans: 3.4 in
-  2007, 0.6 in 2010. This is the 1.5-year lag in result 5.
+  2007, 0.6 in 2010. This is the lag at turning points ("By regime":
+  predictions made in 2006-08 came out 74% low).
 - **Charge-offs per $ of loans in the worst year:** construction 8%,
   consumer 12.5%, 1-4 family 4%, C&I 4%, multifamily 2.6%, farmland 0.8%.
   Multifamily and nonfarm CRE rose again in 2022-24.
@@ -248,7 +292,11 @@ What these show (charts: `class_chargeoffs.png`, `class_loss_rate.png`,
   with 20+ quarters of history, the middle half has an all-loans L of
   0.23-0.61 and an r of 0.16-0.39. Which is why the bank's own rates win.
 
-## Out-of-sample test (`oos.txt`, `oos_error.png`, `oos_industry.png`)
+## Out-of-sample test, first pass (`oos.txt`, `oos_error.png`, `oos_industry.png`)
+
+First pass, pooled over 2003-2024 with ad hoc periods. "By regime" below
+replaces it for every conclusion. It is kept for the parameter tests
+(trend weight, cap, horizon), which were run only here.
 
 At every quarter 2003 Q1 - 2024 Q3, each model predicted each bank's next
 8 quarters of net charge-offs from data known then. Banks with at least
@@ -283,21 +331,218 @@ Granularity, summed up:
   every period, blend lower in 13 of 22 single years at w = 0.5 (in 6 of 22
   at w = 0). It is worse on thin histories (75 vs 80 bp).
 
+## By regime (`regimes.R`, `regimes.txt`, `regimes.png`, `regime_bias.png`, `regime_backtest.png`)
+
+Regimes are set by the quarter of the report (when the prediction is
+made). An 8-quarter outcome from late in one regime runs into the next.
+Every number has its sample beside it. Bank-quarters overlap (the same
+bank, overlapping windows), so they overstate the effective sample. The
+AUC ranges resample failed banks; the charge-off errors have no range.
+
+### The regimes, and the data behind the boundaries
+
+All banks summed, by year (`regimes.txt` section 1). Failures =
+FAILURE + ASSISTANCE events.
+
+| Regime | Net charge-offs, % of loans | 90+ / nonaccrual, % of loans (Q4) | 30-89, % (Q4) | Failures | 10-year Treasury | What the data say about the boundary |
+|---|---|---|---|---|---|---|
+| 1984-1991 S&L / early 90s | 0.7 → 1.4 | 2.7-3.8 | not reported | 2,409 (2,012 + 397 assisted), peak 534 in 1989 | 12.5 → 7.9 | Stress is clear. But **1992 still looks like stress** (charge-offs 1.1%, serious 3.0%, 181 failures). The calm starts in 1993-94, so this boundary is a year early and 1992 is a transition year |
+| 1992-2006 calm | 0.4-1.1 | 0.7-3.0 | 0.8-1.3 (2001 on) | 301; under 12 a year after 1994 | 7.0 → 4.8 | Calm, with a mild bump in 2001-02 (recession; charge-offs 1.0% in 2002) |
+| 2007-2011 GFC | 0.6 → 2.6 → 1.6 | 1.4 → 5.4 → 4.2 | 1.4 → 2.0 → 1.3 | 430 | 4.6 → 2.8 | 2007 is right: serious loans doubled (0.8% → 1.4%) and 30-89 rose (1.0% → 1.4%), while charge-offs barely moved (0.4% → 0.6%) until 2008 (1.4%) |
+| 2012-2019 calm, low rates | 1.1 → 0.5 | 3.6 → 0.9 | 1.1 → 0.6 | 118 (51 in 2012, 24 in 2013) | 1.8-2.9 | **2012 is still the GFC tail** (1.1% charge-offs, 3.6% serious, 51 failures). Calm from 2013-14, so a year early again |
+| 2020-2021 COVID | 0.5, then 0.3 | 1.2, then 0.9 | 0.6, then 0.5 | 4 | 0.9-1.4 | A recession in which delinquency **fell**: 30-89 reached its lowest since 2001 and charge-offs their lowest since 1984. That is the signature of forbearance and stimulus. The CARES Act let modified loans be reported as current |
+| 2022-2026 rising rates | 0.3 → 0.7 (2024) | 0.7 → 1.0 | 0.6 | 14, including UFB | 1.4 → 3.0 → 4.0 → 4.6 | 2022 is right: the 10-year rose 1.5 points, the most in any year of the table. Charge-offs doubled by 2024 while problem loans rose only a little |
+
+The boundaries are kept as Daniel set them, so results compare across
+studies. Two of them (1991/92 and 2011/12) put a transition year into
+the calm regime that follows. Both calm regimes therefore look slightly
+worse than they would with the data's own breaks.
+
+### Out of sample by regime
+
+Two model sets. **With 30-89** (the chosen model) can only be tested from
+2003. **Serious-only** (no 30-89, so no roll step: L = charge-offs per $
+of serious loans) reaches 1986, using all-loans models only before 1993
+(classes start in 1991). Each has a 2-year history requirement.
+
+With 30-89, H = 8 (as-of years; the 2022 regime ends at 2024 Q3, the last
+quarter with 8 known quarters):
+
+| Regime (as-of) | Banks | Bank-quarters | Actual charge-offs, bp | Own by class: bias / mean bias bp / MAE / rank corr | Blend by class: MAE | Industry by class: bias / MAE | 90% of nonaccrual: MAE | Lowest error |
+|---|---|---|---|---|---|---|---|---|
+| 2003-2006 | 9,083 | 129,950 | 131 | -50% / -15 / 49 / 0.50 | 55 | -48% / 60 | 66 | own by class |
+| 2007-2011 | 8,176 | 146,575 | 371 | -18% / -31 / 125 / 0.53 | 125 | -8% / 167 | 142 | own by class (tie with blend) |
+| 2012-2019 | 6,691 | 179,417 | 106 | -7% / +20 / 53 / 0.49 | 53 | +2% / 71 | 101 | blend (tie) |
+| 2020-2021 | 4,745 | 36,940 | 66 | -24% / +1 / 36 / 0.37 | 36 | -13% / 49 | 74 | own by class (tie) |
+| 2022-2024 | 4,524 | 47,761 | 126 | **-63%** / -20 / 39 / 0.48 | 38 | -59% / 46 | 61 | blend (tie) |
+
+Same, H = 4 (two more years of 2022+ outcomes):
+
+| Regime (as-of) | Bank-quarters | Actual, bp | Own by class: bias / MAE / rank corr | Industry by class: MAE |
+|---|---|---|---|---|
+| 2003-2006 | 135,012 | 55 | -13% / 23 / 0.54 | 33 |
+| 2007-2011 | 152,613 | 184 | -6% / 59 / 0.63 | 74 |
+| 2012-2019 | 187,444 | 55 | +5% / 27 / 0.51 | 36 |
+| 2020-2021 | 38,161 | 30 | **+21%** / 17 / 0.37 | 26 |
+| 2022-2025 | 66,102 | 59 | **-33%** / 18 / 0.49 | 24 |
+
+Serious-only, H = 8, all-loans models (the only test that reaches the S&L
+years):
+
+| Regime (as-of) | Banks | Bank-quarters | Actual, bp | Own: bias / MAE / rank corr | Industry: bias / MAE / rank corr | 90% of nonaccrual: bias / MAE |
+|---|---|---|---|---|---|---|
+| 1986-1991 | 15,979 | 285,154 | 241 | -22% / 143 / **0.50** | -10% / **141** / 0.43 | -4% / 145 |
+| 1992-2006 | 14,874 | 564,889 | 146 | -41% / 72 / 0.48 | -27% / 98 / 0.34 | -44% / 87 |
+| 2007-2011 | 8,176 | 146,576 | 371 | -15% / 132 / 0.53 | -8% / 165 / 0.47 | -46% / 142 |
+| 2012-2019 | 6,691 | 179,417 | 106 | +3% / 63 / 0.48 | +40% / 103 / 0.40 | -12% / 101 |
+| 2020-2021 | 4,745 | 36,940 | 66 | -11% / 44 / 0.37 | +45% / 86 / 0.25 | -7% / 74 |
+| 2022-2024 | 4,524 | 47,761 | 126 | -61% / 42 / 0.44 | -46% / 64 / 0.32 | -61% / 61 |
+
+**Who the dollar bias comes from** (own by class, with 30-89, H = 8).
+Banks over $10B of loans hold 82-91% of charge-offs in every regime, so
+they set the dollar bias. But in 2022-24 the shortfall is in every size
+class:
+
+| 2022-2024 | Banks | Bias | Mean bias, bp |
+|---|---|---|---|
+| Loans over $10B | 128 | -64% | -61 |
+| $1-10B | 688 | -52% | -29 |
+| Under $1B | 3,896 | -45% | -18 |
+
+In 2012-19, by contrast, small banks are over-predicted (+58%) while large
+ones are under-predicted (-11%).
+
+### Where it breaks, and what that means for today
+
+- **GFC: the speed of deterioration.** Predictions made in 2006-08
+  (8,419 banks, 93,088 bank-quarters) came out 74% low over 8 quarters
+  (48% low over 4). At those dates the problem loans did not yet exist,
+  and no ratio of problem loans can see losses on loans still current.
+  Once problems showed (2009-11), the estimate caught up. Over the whole
+  regime it is -18%.
+- **COVID: forbearance.** Problem-loan stocks were held down (record-low
+  30-89 in 2021), and so were charge-offs (stimulus). Over 4 quarters the
+  model over-predicts (+21%). Over 8 it under-predicts (-24%), because the
+  2023 losses arrive. Ranking power is the weakest of any regime
+  (correlation 0.37 against 0.48-0.63), because forbearance blurred which
+  banks held the problems. The 2020-21 quarters also sit in every bank's
+  long-run average (w = 0.5) with artificially low losses.
+- **2022-now: the regime that matters, and the worst.** Charge-offs rose
+  from 0.3% to 0.7% of loans while problem loans barely moved. Per $ of
+  serious loans, 8-quarter charge-offs went from 0.5-0.7 (2020-21) to
+  1.4-1.6 (2022-24): consumer and office CRE losses came quickly, without
+  long stays in nonaccrual. The loss rate learns only from outcomes at
+  least 8 quarters old, so in 2022-24 it was still learning from 2014-16.
+  - **Consequence for today:** read a credit hidden loss now as a floor.
+    It is about 60% too low in dollars over 8 quarters, and about 33% over
+    4. Its ranking of banks (correlation 0.48) is as good as in calm years.
+  - The failure backtest cannot settle anything for this regime: 14 failed
+    banks, most from rates, runs or fraud, and one (UFB) from credit.
+- **1986-91: no better than industry on error, better at ranking.** Bank
+  histories were at most 7 years long and 30-89 did not exist. The
+  bank's own rate ties industry on error (143 vs 141 bp) but ranks better
+  (0.50 vs 0.43).
+
+### Fixes for the lag: tested, none kept
+
+Rules fixed in `regimes.R` before the results were read. Keep a fix only
+if, in 2022-now, it lowers the error at both horizons without raising
+the absolute dollar bias, and does not lower AUC or raise false flags in
+the backtest. And in every other regime it must raise error by at most 5%
+and false flags by at most a quarter.
+
+| Fix | What it does | 2022-now (H = 8 / H = 4) | Elsewhere | Verdict |
+|---|---|---|---|---|
+| A1 recent | Rates from the last 4 known quarters only (w = 1, K = 4) | MAE 38.5 → 38.5 / 17.7 → 17.6; bias -63% → -66% | Small gains in calm years and COVID; nothing at the 2006-08 turn (-74% → -72%) | **No**: no gain where it matters, because the last 4 *known* quarters are still 8 quarters old |
+| A2 run-rate floor | EL at least (H ÷ 4) × the last 4 quarters' net charge-offs | MAE 38.5 → 34.5 / 17.7 → 17.3; bias -63% → -34% / -33% → -15%. Backtest AUC 0.701 → 0.711, but false flags 578 → 625 bank-quarters | MAE +17% (2003-06), +11% (GFC), +22% (2012-19), +13% (COVID). False flags 2.6× (2003-06), 1.0% → 1.5% (GFC), 0.27% → 0.40% (2012-19). Turn 2006-08: -74% → -62% | **No**: the only fix that helps today, but it breaks the calm regimes |
+| A3 jump trigger | Serious loans doubled in 4 quarters and ≥ 2% of loans → EL at least 50% of them | MAE 38.5 → 39.9 / 17.7 → 20.3 | Fires on 49,651 bank-quarters (7,660 banks) in 2003-26, mostly small banks doubling from a low base. Turn 2006-08: -74% → -74% | **No** |
+
+What this says: the lag is not a tuning problem. At a turning point the
+losses come from loans that are still current, which a problem-loan
+method cannot see however it weights its history. The run-rate floor
+works today only because today's losses are visible as charge-offs
+before they show as problem loans (open question 9).
+
+### Failure backtest by regime
+
+Fails within a year after the report is public (FAILURE + ASSISTANCE,
+plus UFB). Reports whose year is not over by 2026-11-28 are dropped unless
+the bank failed. AUC [90% range from resampling failed banks]. Flag =
+equity after hidden losses < 2% of assets.
+
+Credit piece alone (serious-only, so it reaches 1986) vs reported equity:
+
+| Regime | Bank-quarters | Failed banks | Enough? | AUC reported equity | AUC equity after credit hidden loss | Flag catches (banks): equity / credit | False flags (share of healthy bank-quarters): equity / credit |
+|---|---|---|---|---|---|---|---|
+| 1984-1991 (from 1986) | 347,275 | 1,496 of 2,409 events | yes | 0.939 [0.935-0.944] | **0.954** [0.950-0.958] | 1,111 / 1,320 | 1.1% / 2.9% |
+| 1992-2006 | 650,923 | 230 | yes | 0.881 [0.856-0.905] | 0.899 [0.875-0.922] | 119 / 155 | 0.1% / 0.3% |
+| 2007-2011 | 162,844 | 482 | yes | 0.911 [0.899-0.921] | **0.941** [0.931-0.950] | 217 / 425 | 0.1% / 1.2% |
+| 2012-2019 | 200,215 | 99 | partly | 0.974 [0.958-0.987] | 0.978 [0.962-0.990] | 65 / 85 | 0.1% / 0.4% |
+| 2020-2021 | 40,281 | 2 | **no** | 1.000 | 1.000 | 1 / 1 | 0.0% / 0.0% |
+| 2022-2026 | 69,715 | 14 | **no** | 0.698 [0.574-0.816] | 0.701 [0.577-0.819] | 3 / 6 | 0.8% / 0.8% |
+
+Rate score today vs rate + credit (2003 on; 2003-06 has only 7 failed
+banks):
+
+| Regime | Failed banks | AUC rate | AUC rate + credit | Flag catches | False flags |
+|---|---|---|---|---|---|
+| 2007-2011 | 420 | 0.914 [0.902-0.925] | **0.943** [0.933-0.953] | 200 → 373 | 0.1% → 1.1% |
+| 2012-2019 | 99 | 0.973 [0.957-0.987] | 0.978 [0.961-0.990] | 66 → 83 | 0.1% → 0.3% |
+| 2022-2026 | 14 | 0.743 [0.626-0.847] | 0.753 [0.636-0.859] | 8 → 10 | 7.0% → 7.0% |
+
+What the backtest supports:
+
+- The credit piece ranks failures better only in the two regimes with
+  hundreds of credit failures (S&L, GFC), where the ranges do not
+  overlap.
+- In 1992-2006 and 2012-19 the gain is small, within noise.
+- It costs more false flags everywhere: 0.1% → 0.3-1.2% of healthy
+  bank-quarters, 2.9% in 1986-91.
+- In 2022-26 the rate score drives the flags (7% of healthy bank-quarters
+  are under 2% after rate losses), and the credit piece adds almost
+  nothing in either direction.
+- 913 of the 2,409 1984-91 events have no scoreable report in the year
+  before failure. Most are probably savings institutions without FDIC
+  call reports, but this was not checked.
+
+### What we cannot conclude
+
+- **Anything about failures in 2020-21 (2), 2003-06 (7-9) or 2022-26
+  (14).** In 2022-26 the AUC range runs from 0.57 to 0.82 for every
+  score, and most of those failures were not credit failures.
+- **Whether the method warns earlier in a fast credit shock.** UFB is one
+  case, it showed only in the last report, and no variant tested here
+  would have moved it earlier.
+- **Precision of the error figures.** The bank-quarters overlap, so the
+  charge-off errors have no honest confidence range. Differences under a
+  few bp (own vs blend) are ties.
+- **The roll step before 2001**: no 30-89 data, so the S&L test is
+  serious-only.
+- **Live use of the regime labels.** They are drawn after the fact; a
+  live score never knows which regime it is in. The data also put two of
+  the boundaries a year earlier than the calm actually began.
+- **Look-ahead from restatements.** The API serves amended figures (spec
+  trap 10), here as in the main backtest.
+
 ## Prototype score and backtest (`score.txt`)
 
 `adjusted equity = (EQTOT - rate hidden loss - credit hidden loss) / assets`,
 using `hidden_loss_history` for the rate piece and the out-of-sample
 credit EL above. 605,694 bank-quarters with both pieces, 1997-2026.
 
-| Era | Failed banks | AUC: reported equity | AUC: rate only (today) | AUC: credit only | AUC: rate + credit | Worst 5% catches, today / combined | Flag < 2%: caught, today / combined | Flag false rate, today / combined |
-|---|---|---|---|---|---|---|---|---|
-| all | 511 | 0.915 | 0.919 | 0.941 | 0.943 | 473 / 478 | 273 / 443 | 0.9% / 1.2% |
-| 1997-2007 | 22 | 0.742 | 0.749 | 0.776 | 0.784 | 7 / 12 | 3 / 4 | 0.0% / 0.1% |
-| 2008-2012 | 442 | 0.920 | 0.923 | 0.950 | 0.950 | 413 / 416 | 222 / 393 | 0.1% / 1.2% |
-| 2013-2021 | 69 | 0.966 | 0.965 | 0.972 | 0.972 | 66 / 66 | 42 / 53 | 0.1% / 0.2% |
-| 2022-2026 | 14 | 0.788 | 0.853 | 0.792 | 0.865 | 10 / 11 | 8 / 10 | 5.5% / 5.5% |
+First pass, by the backtest's eras (by the year the report went public).
+The regime version is in "By regime".
 
-Flag precision (share of flags that failed within a year): 6.7% today,
+| Era | Failed banks | Enough to conclude? | AUC: reported equity | AUC: rate only (today) | AUC: credit only | AUC: rate + credit | Worst 5% catches, today / combined | Flag < 2%: caught, today / combined | Flag false rate, today / combined |
+|---|---|---|---|---|---|---|---|---|---|
+| all | 511 | yes, but 442 are 2008-12 | 0.915 | 0.919 | 0.941 | 0.943 | 473 / 478 | 273 / 443 | 0.9% / 1.2% |
+| 1997-2007 | 22 | barely | 0.742 | 0.749 | 0.776 | 0.784 | 7 / 12 | 3 / 4 | 0.0% / 0.1% |
+| 2008-2012 | 442 | yes | 0.920 | 0.923 | 0.950 | 0.950 | 413 / 416 | 222 / 393 | 0.1% / 1.2% |
+| 2013-2021 | 69 | partly | 0.966 | 0.965 | 0.972 | 0.972 | 66 / 66 | 42 / 53 | 0.1% / 0.2% |
+| 2022-2026 | 14 | **no** | 0.788 | 0.853 | 0.792 | 0.865 | 10 / 11 | 8 / 10 | 5.5% / 5.5% |
+
+The pooled "all" row is mostly the 2008-12 row, and it should not be
+quoted as how the score works today. Flag precision (share of flags that failed within a year): 6.7% today,
 14.8% combined, 30.8% credit only. Before 2003 the credit piece uses short
 histories (30-89 starts in 2001). The 2022-26 false rate is high because
 the 2022-23 rate shock put many banks under 2% on the rate piece alone. The
@@ -342,6 +587,25 @@ combined list is UFB, then the same rate-driven names as today.
 
 (r and L here are the bank's all-loans rates. The EL is by class.)
 
+- **The "allowance far below problem loans" case, confirmed from raw
+  2026 Q3** (`pipeline/out/raw/risdate.20260930.parquet`, CERT 29566):
+  - Loans `LNLSGR` $3,059.4M. Nonaccrual `NALNLS` $2,159.1M (70.6% of
+    loans). 90+ accruing `P9LNLS` $1.7M, 30-89 `P3LNLS` $16.0M.
+  - Allowance `LNATRES` $6.3M: 0.29% of nonaccrual. Q3 provision
+    `ELNATQ` $319.0M. Q3 net charge-offs `NTLNLSQ` $362.5M. Equity $389.7M.
+  - The allowance does not roll forward from Q2: $81.7M + $319.0M −
+    $362.5M = $38.3M, against $6.3M reported. Some other change of
+    $31.9M, which the fields we hold do not show (a transfer to loans held
+    for sale, the allowance for off-balance-sheet exposures, or a later
+    amendment would each do it; we cannot tell which).
+  - Among the 4,172 banks that quarter with loans, problem-loan and
+    allowance figures, only 0.08% of those with
+    problem loans had lower coverage. The median bank's allowance is 2.0
+    times its problem loans. Of the 99 banks with problem loans above 5%
+    of loans, 8 have an allowance below 10% of them.
+  - This is the case the measure is built for: the allowance is the only
+    thing subtracted from expected loss, so with almost no allowance
+    nearly all of the $2.14B counts as hidden.
 - **Before Q3 nothing was hidden.** UFB's book was 90% multifamily, and
   nonaccrual stayed under 1% of loans. Its allowance ($82M, 2.4% of loans)
   exceeded any EL the reported problem loans support.
@@ -364,15 +628,21 @@ combined list is UFB, then the same rate-driven names as today.
    z < 1 only as a "thin history" flag, as proposed? Or keep your blend
    rule anyway, since it is the more familiar design and costs only 2 bp
    overall?
-2. **The loss-rate cap.** L <= 1 is conservative (dollars -25%, credit
-   cards under-counted). L <= 2 is about right in dollars but 16% noisier
-   per bank, and overshoots in calm years. A cap per class (consumer and
-   C&I above 1, real estate at 1) is a one-line option, not tested yet.
-3. **Horizon.** 8 quarters (now) or 4 (more accurate and unbiased, but
-   smaller)?
-4. **The 1.5-year lag.** A straight-line trend on the bank's last 4-8
-   quarters of serious loans is the one extra step the brief allows. Worth
-   testing next?
+2. **The loss-rate cap.** L <= 1 is conservative: the dollar bias runs
+   from -7% (2012-19) to -63% (2022-24), and cards are under-counted.
+   L <= 2 was tested only pooled (dollars about right, 16% noisier per
+   bank, overshoots in calm years). A cap per class (consumer and C&I
+   above 1, real estate at 1) is a one-line option, not tested yet. Test
+   both by regime before deciding.
+3. **Horizon.** 8 quarters (now) or 4? H = 4 is closer in every regime
+   (2022-25: -33% vs -63% for H = 8) but leaves out year-2 losses.
+4. **The lag.** Three simple fixes were tested and none kept ("By
+   regime"). A straight-line trend on the bank's serious loans would add
+   nothing at a turning point either, because the losses come from loans
+   that are still current. Stop here and treat the credit piece as a floor
+   at turning points? Or try a market-wide signal (e.g. the industry's
+   last-4-quarter charge-off rate vs its long-run average) as the one
+   allowed trend?
 5. **Concentration.** UFB's warning signs were a single-class book
    (multifamily, 90%) and rate losses, not past-due loans. Should "share of
    loans in the class with the worst stress loss rate" be its own line,
@@ -385,14 +655,35 @@ combined list is UFB, then the same rate-driven names as today.
    serious" is 0.1-0.8 for real estate. Is your 90% a loss given default
    on loans that actually go to resolution? If so, it measures something
    different, and the two can sit side by side.
-8. **Before 2001.** There is no 30-89 field, so the 1989-91 crisis cannot
-   test the roll step. A serious-only variant (no roll) could reach back to
-   1991 if that test matters.
+8. **Before 2001.** Done in the second pass: the serious-only variant
+   covers 1986-2000. It ranks S&L-era failures better than reported equity
+   (AUC 0.954 vs 0.939, 1,496 failed banks), at 2.9% false flags against
+   1.1%.
+9. **The run-rate floor in today's regime only?** It is the one fix that
+   helps in 2022-now (bias -63% → -34%) and the rules reject it because it
+   breaks the calm regimes. Switching it on only when the industry's
+   charge-offs run above their problem-loan stock would be a regime
+   switch. That is exactly what the regime labels cannot do live (they are
+   drawn after the fact). Worth testing, or too clever?
+10. **An allowance-coverage line.** UFB's 0.29% coverage was more extreme
+    than 99.9% of banks. "Allowance below 10% of problem loans, with
+    problem loans above 5% of loans" catches 8 banks at 2026 Q3, but it
+    has not been backtested. Test it as its own line, next to the hidden
+    loss?
+11. **Regime boundaries.** The data put two breaks a year earlier than
+    the calm actually began (calm from 1993, not 1992; from 2013, not
+    2012). Keep your boundaries (as now, so results compare), or move
+    them?
 
 ## Files
 
-`research/credit-loss/`: `01_pull_classes.R` (one-off pull), `load.R`
-(panel), `rates.R` (the formulas), `calibrate.R`, `oos.R`, `score.R`,
-`chart.R`, their `*.txt` summaries and PNGs. Full tables are in `out/`
-(gitignored). Order: pull, calibrate, oos, score, chart (about 2, 7, 1 and
+`research/credit-loss/`:
+
+- `01_pull_classes.R` (one-off pull), `load.R` (panel), `rates.R` (the
+  formulas, including the serious-only variant), `labels.R` (failure
+  labels, AUC).
+- `calibrate.R`, `oos.R`, `score.R`, `regimes.R`, `chart.R`, with their
+  `*.txt` summaries and PNGs. Full tables are in `out/` (gitignored).
+
+Order: pull, calibrate, oos, score, regimes, chart (about 2, 7, 1, 3 and
 1 minutes).

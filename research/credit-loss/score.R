@@ -7,8 +7,8 @@
 # Reads out/el_H8.rds, out/panel.rds, pipeline/out/marts/hidden_loss_history.parquet,
 # pipeline/out/raw/failures.parquet. Writes score.txt here and out/score_*.csv.
 
-suppressPackageStartupMessages(library(nanoparquet))
 source("research/credit-loss/rates.R")
+source("research/credit-loss/labels.R")   # UFB, cl_fail_events(), cl_label(), pct_worst(), auc()
 options(width = 220)
 DIR <- "research/credit-loss"
 
@@ -16,13 +16,6 @@ DIR <- "research/credit-loss"
 # winner (oos.txt): the bank's own rates by class, industry class rates only
 # where the bank has no usable history for a class.
 CREDIT_MODEL <- "bank_cls"
-UFB <- 29566L
-# United Fidelity Bank, fsb failed on 2026-11-27, after the failures list in
-# raw was pulled (and it is not yet in the FDIC API's list on 2026-11-28).
-# Hand-entered from the FDIC announcement: estimated loss $1.83B.
-UFB_EVENT <- data.frame(CERT = UFB, NAME = "UNITED FIDELITY BANK, FSB", fail_date = as.Date("2026-11-27"),
-                        RESTYPE = "FAILURE", COST = 1830000, QBFASSET = 5915500)
-PUB_LAG <- 45; HORIZON <- 365          # as in research/backtest
 TOP <- 0.05; FLAG_AT <- 0.02           # watch list = worst 5%; flag = adjusted equity < 2% of assets
 ERA_BREAKS <- c(1996, 2007, 2012, 2021, 2030)
 ERA_NAMES  <- c("1997-2007", "2008-2012", "2013-2021", "2022-2026")
@@ -47,8 +40,6 @@ asset <- ifelse(x$ASSET > 0, x$ASSET, NA)
 x$adj_credit <- (x$EQTOT - x$credit_hidden) / asset
 x$adj_comb <- (x$EQTOT - x$total_hidden) / asset
 x$eq_ta <- x$EQTOT / asset
-# Share of banks in the quarter at or below this one: small = worst. NA stays NA.
-pct_worst <- function(v, q) ave(v, q, FUN = function(r) rank(r, ties.method = "max", na.last = "keep") / sum(!is.na(r)))
 for (s in c("eq_ta", "adj_equity_to_assets", "adj_credit", "adj_comb"))
   x[[paste0("p_", s)]] <- pct_worst(x[[s]], x$RISDATE)   # share of banks at or below: small = worst
 
@@ -87,33 +78,14 @@ worst_tab <- with(worst, data.frame(CERT, name, assets_bn = round(ASSET / 1e6, 2
   pct_rate = round(100 * p_adj_equity_to_assets, 1)))
 
 # ---- Backtest: failures within a year of the report going public ----------------
-fl <- as.data.frame(read_parquet("pipeline/out/raw/failures.parquet"))
-fl$fail_date <- as.Date(fl$FAILDATE, "%m/%d/%Y")
-stopifnot(!anyNA(fl$fail_date))
-fl <- fl[fl$RESTYPE %in% c("FAILURE", "ASSISTANCE") & fl$fail_date >= as.Date("1997-01-01"),
-         c("CERT", "NAME", "fail_date", "RESTYPE", "COST", "QBFASSET")]
-fl$CERT <- as.integer(fl$CERT)
-stopifnot(!UFB %in% fl$CERT)   # once the list has it, drop UFB_EVENT
-fl <- rbind(fl, UFB_EVENT)
-TODAY <- as.Date("2026-11-28")
-x$qend <- as.Date(as.character(x$RISDATE), "%Y%m%d"); x$pub <- x$qend + PUB_LAG
-x$y <- FALSE; x$gone <- FALSE
-rows <- split(seq_len(nrow(x)), x$CERT)
-for (i in seq_len(nrow(fl))) {
-  ix <- rows[[as.character(fl$CERT[i])]]; if (is.null(ix)) next
-  fd <- fl$fail_date[i]
-  x$gone[ix] <- x$gone[ix] | (fd > x$qend[ix] & fd <= x$pub[ix])
-  x$y[ix] <- x$y[ix] | (fd > x$pub[ix] & fd <= x$pub[ix] + HORIZON)
-}
+fl <- cl_fail_events(from = as.Date("1997-01-01"))
+x$qend <- as.Date(as.character(x$RISDATE), "%Y%m%d")
+x <- cbind(x, cl_label(x, fl))
 bt <- x[!x$gone & is.finite(x$adj_equity_to_assets) & is.finite(x$adj_comb) & is.finite(x$eq_ta), ]
 bt$era <- cut(as.integer(format(bt$pub, "%Y")), ERA_BREAKS, labels = ERA_NAMES)
 # re-rank on the scored sample only, so every score ranks the same banks
 for (s in c("eq_ta", "adj_equity_to_assets", "adj_credit", "adj_comb"))
   bt[[paste0("p_", s)]] <- pct_worst(bt[[s]], bt$RISDATE)
-auc <- function(p, y) {   # p: small = risky. Mann-Whitney with ties
-  r <- rank(-p); n1 <- sum(y); n0 <- sum(!y)
-  (sum(r[y]) - n1 * (n1 + 1) / 2) / (n1 * n0)
-}
 SC <- c(eq_ta = "Reported equity / assets", adj_equity_to_assets = "Current: after rate hidden loss",
         adj_credit = "After credit hidden loss only", adj_comb = "Combined: rate + credit hidden loss")
 bt_tab <- do.call(rbind, lapply(c("all", ERA_NAMES), function(e) {
