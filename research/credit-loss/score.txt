@@ -1,0 +1,130 @@
+Credit EL model: bank_cls (Bank's own, by class), H = 8, out-of-sample rates. $ millions unless noted.
+
+UFB (CERT 29566) quarter by quarter. nonaccrual_90 = nonaccrual + 90+ days; roll/loss8/z = its own rates and credibility;
+adj_eq_* = equity after hidden losses / assets (%); pct_* = % of banks at or below (small = worse).
+  quarter equity nonaccrual_90 pd30_89 allowance  roll loss8 z exp_loss exp_loss_ind_cls credit_hidden rate_hidden adj_eq_rate adj_eq_comb pct_rate pct_comb
+ 20260930  389.7        2160.8    16.0       6.3 1.000 1.000 1   2143.8            950.9        2137.5       172.9        3.66      -32.47      4.8      0.0
+ 20260630  652.5          16.7     6.2      81.7 0.335 0.115 1      0.6             13.1           0.0       262.6        6.00        6.00      7.8      8.1
+ 20260331  643.9          16.4     7.1      81.8 0.342 0.114 1      0.7             12.8           0.0       259.1        6.08        6.08      7.5      7.8
+ 20251231  648.8          22.1     6.6      81.8 0.338 0.114 1      0.6             16.4           0.0       259.5        6.18        6.18      7.1      7.4
+ 20250930  621.8          29.1    11.6      81.9 0.390 0.110 1      0.7             23.1           0.0       327.1        4.69        4.69      4.2      4.3
+ 20250630  604.5          20.7    10.6      81.4 0.323 0.115 1      0.5             18.2           0.0       417.1        2.94        2.94      4.6      4.7
+ 20250331  599.1          19.3     3.5      75.5 0.303 0.117 1      0.5             13.2           0.0       456.1        2.26        2.26      3.8      3.9
+ 20241231  597.1          18.0     7.0      63.9 0.321 0.119 1      0.6             12.9           0.0       472.8        1.96        1.96      4.2      4.3
+ 20240930  600.2          20.4     9.9      52.9 0.352 0.120 1      1.9             12.8           0.0       381.7        3.42        3.42      3.3      3.4
+
+NEWEST QUARTER 20260930: worst-5% lists, rate-only vs combined:
+ stays new_in drops_out banks with_credit_hidden credit_hidden_over_1pct_assets industry_credit_hidden_bn industry_rate_hidden_bn overlap_bound_bn
+   210      3         3  4267                183                             45                     6.054                 553.778            0.031
+
+Worst 15 by combined adjusted equity / assets:
+  CERT                           name assets_bn adj_eq_rate adj_eq_comb credit_hidden_m rate_hidden_m pct_rate
+ 29566      UNITED FIDELITY BANK, FSB      5.92        3.66      -32.47          2137.5         172.9      4.8
+ 27201           COMMUNITY STATE BANK      0.09       -9.64       -9.64             0.0          15.5      0.0
+ 28515           TRUSTTEXAS BANK, SSB      0.38       -8.68       -8.68             0.0          32.8      0.0
+ 28266         CONNECT COMMUNITY BANK      0.07       -8.54       -8.53             0.0           8.4      0.1
+ 12013      UNION COUNTY SAVINGS BANK      1.41       -6.65       -6.65             0.0          23.9      0.1
+ 29980 MIDLAND FEDERAL SAVINGS AND LO      0.11       -5.85       -5.85             0.0          15.8      0.1
+ 29430           COMPASS SAVINGS BANK      0.05       -5.23       -5.23             0.0           6.8      0.1
+ 27567 THE GLEN BURNIE MUTUAL SAVINGS      0.10       -4.92       -4.92             0.0          14.4      0.2
+ 31945                   TRUSTCO BANK      6.49       -4.27       -4.27             0.0         843.8      0.2
+  2359      MAUCH CHUNK TRUST COMPANY      0.66       -3.35       -3.35             0.0          18.8      0.2
+  7025 THE DELAWARE NATIONAL BANK OF       0.38       -3.01       -3.01             0.0          40.0      0.2
+  2496         THE NATIONAL IRON BANK      0.34       -2.36       -2.36             0.0          33.6      0.3
+ 29744            FIRST SEACOAST BANK      0.49       -2.31       -2.31             0.0          47.2      0.3
+ 15326      THE UNION BANKING COMPANY      0.05       -2.23       -2.23             0.0           0.5      0.3
+  2608 THE NATIONAL GRAND BANK OF MAR      0.45       -2.16       -2.16             0.0          48.6      0.3
+
+BACKTEST (failure or assistance 1997-2026 + UFB; fail within a year after the report is public). Scores ranked on the same 605694 bank-quarters.
+caught_top5 = failed banks in the worst 5% at least once; flag = adjusted equity < 2% of assets.
+flag_false_rate = flagged non-failing bank-quarters / all non-failing; flag_precision = share of flags that failed within a year.
+       era                score failed_banks   auc caught_top5 top5_false_bankqtrs flag_caught flag_false_bankqtrs flag_false_rate flag_precision
+       all                eq_ta          511 0.915         466               28713         252                 796           0.001          0.289
+       all adj_equity_to_assets          511 0.919         473               28679         273                5297           0.009          0.067
+       all           adj_credit          511 0.941         473               28555         433                2786           0.005          0.308
+       all             adj_comb          511 0.943         478               28546         443                7311           0.012          0.148
+ 1997-2007                eq_ta           22 0.742           6                7698           1                  13           0.000          0.071
+ 1997-2007 adj_equity_to_assets           22 0.749           7                7689           3                  37           0.000          0.098
+ 1997-2007           adj_credit           22 0.776          11                7690           3                  78           0.001          0.037
+ 1997-2007             adj_comb           22 0.784          12                7687           4                 102           0.001          0.047
+ 2008-2012                eq_ta          442 0.920         411                5991         209                  84           0.001          0.752
+ 2008-2012 adj_equity_to_assets          442 0.923         413                5981         222                 105           0.001          0.734
+ 2008-2012           adj_credit          442 0.950         416                5848         388                1732           0.012          0.390
+ 2008-2012             adj_comb          442 0.950         416                5853         393                1768           0.012          0.388
+ 2013-2021                eq_ta           69 0.966          66               10461          41                 103           0.000          0.372
+ 2013-2021 adj_equity_to_assets           69 0.965          66               10454          42                 108           0.001          0.372
+ 2013-2021           adj_credit           69 0.972          66               10455          52                 353           0.002          0.238
+ 2013-2021             adj_comb           69 0.972          66               10455          53                 359           0.002          0.236
+ 2022-2026                eq_ta           14 0.788           6                4563           3                 596           0.006          0.012
+ 2022-2026 adj_equity_to_assets           14 0.853          10                4555           8                5047           0.055          0.005
+ 2022-2026           adj_credit           14 0.792           7                4562           7                 623           0.007          0.027
+ 2022-2026             adj_comb           14 0.865          11                4551          10                5082           0.055          0.006
+
+2021-2026 failures, each report before failure (p_* = % of banks at or below):
+  CERT  RISDATE p_eq_ta p_adj_equity_to_assets p_adj_comb adj_equity_to_assets adj_comb credit_hidden  ASSET                       name
+  4134 20230930   0.765                  0.697      0.698                0.083    0.083           0.0   0.10        FIRST NB OF LINDSAY
+  4134 20231231   0.627                  0.584      0.585                0.085    0.085           0.0   0.10        FIRST NB OF LINDSAY
+  4134 20240331   0.584                  0.638      0.638                0.091    0.091           0.0   0.11        FIRST NB OF LINDSAY
+  4134 20240630   0.439                  0.467      0.467                0.078    0.078           0.0   0.11        FIRST NB OF LINDSAY
+  5520 20240630   0.198                  0.449      0.450                0.076    0.076           0.0   0.06   SANTA ANNA NATIONAL BANK
+  5520 20240930   0.209                  0.315      0.316                0.082    0.082           0.0   0.07   SANTA ANNA NATIONAL BANK
+  5520 20241231   0.064                  0.200      0.201                0.060    0.060           0.0   0.08   SANTA ANNA NATIONAL BANK
+  5520 20250331   0.073                  0.221      0.223                0.065    0.065           0.0   0.08   SANTA ANNA NATIONAL BANK
+  8758 20220930   0.037                  0.120      0.056                0.018    0.000           1.2   0.07              CITIZENS BANK
+  8758 20221231   0.040                  0.109      0.029                0.018   -0.012           1.8   0.06              CITIZENS BANK
+  8758 20230331   0.029                  0.145      0.029                0.027   -0.011           2.3   0.06              CITIZENS BANK
+  8758 20230630   0.027                  0.116      0.020                0.021   -0.022           2.6   0.06              CITIZENS BANK
+ 24735 20220331   0.093                  0.004      0.004                0.032    0.032           0.0 217.80        SILICON VALLEY BANK
+ 24735 20220630   0.241                  0.034      0.034                0.014    0.014           0.0 211.82        SILICON VALLEY BANK
+ 24735 20220930   0.283                  0.036      0.036               -0.008   -0.008           0.0 210.24        SILICON VALLEY BANK
+ 24735 20221231   0.270                  0.053      0.053                0.001    0.001           0.0 209.03        SILICON VALLEY BANK
+ 25744 20250630   0.566                  0.040      0.037                0.025    0.022           0.2   0.08        SMALL BUSINESS BANK
+ 25744 20250930   0.326                  0.012      0.012                0.023    0.023           0.0   0.08        SMALL BUSINESS BANK
+ 25744 20251231   0.021                  0.005      0.003                0.016   -0.003           1.4   0.07        SMALL BUSINESS BANK
+ 25744 20260331   0.009                  0.002      0.000               -0.006   -0.064           4.2   0.07        SMALL BUSINESS BANK
+ 25796 20250331   0.031                  0.136      0.011                0.054   -0.005          13.8   0.24 COMMUNITY BANK AND TRUST -
+ 25796 20250630   0.011                  0.038      0.002                0.023   -0.060          23.8   0.29 COMMUNITY BANK AND TRUST -
+ 25796 20250930   0.011                  0.048      0.003                0.050    0.001          13.4   0.27 COMMUNITY BANK AND TRUST -
+ 25796 20251231   0.020                  0.060      0.005                0.059    0.012          13.6   0.29 COMMUNITY BANK AND TRUST -
+ 25851 20220630   0.109                  0.339      0.340                0.059    0.059           0.0   0.14   HEARTLAND TRI-STATE BANK
+ 25851 20220930   0.118                  0.422      0.423                0.053    0.053           0.0   0.13   HEARTLAND TRI-STATE BANK
+ 25851 20221231   0.124                  0.428      0.429                0.056    0.056           0.0   0.14   HEARTLAND TRI-STATE BANK
+ 25851 20230331   0.097                  0.405      0.407                0.056    0.056           0.0   0.14   HEARTLAND TRI-STATE BANK
+ 27332 20230331   0.011                  0.001      0.001               -0.074   -0.074           0.0   6.08              REPUBLIC BANK
+ 27332 20230630   0.011                  0.001      0.001               -0.070   -0.070           0.0   5.95              REPUBLIC BANK
+ 27332 20230930   0.013                  0.002      0.002               -0.088   -0.088           0.0   6.31              REPUBLIC BANK
+ 27332 20231231   0.006                  0.001      0.002               -0.065   -0.065           0.0   5.87              REPUBLIC BANK
+ 28611 20231231   0.649                  0.528      0.529                0.079    0.079           0.0   0.05       PULASKI SAVINGS BANK
+ 28611 20240331   0.608                  0.085      0.086                0.025    0.025           0.0   0.05       PULASKI SAVINGS BANK
+ 28611 20240630   0.588                  0.027      0.027               -0.002   -0.002           0.0   0.05       PULASKI SAVINGS BANK
+ 28611 20240930   0.521                  0.241      0.242                0.076    0.076           0.0   0.05       PULASKI SAVINGS BANK
+ 28722 20250630   0.263                  0.004      0.004               -0.027   -0.027           0.0   0.00             KENTLAND FS&LA
+ 28722 20250930   0.008                  0.001      0.001               -0.044   -0.044           0.0   0.00             KENTLAND FS&LA
+ 28722 20251231   0.003                  0.001      0.001               -0.029   -0.029           0.0   0.00             KENTLAND FS&LA
+ 28722 20260331   0.002                  0.001      0.001               -0.029   -0.029           0.0   0.00             KENTLAND FS&LA
+ 29566 20251231   0.480                  0.071      0.074                0.062    0.062           0.0   6.30  UNITED FIDELITY BANK, FSB
+ 29566 20260331   0.461                  0.075      0.078                0.061    0.061           0.0   6.33  UNITED FIDELITY BANK, FSB
+ 29566 20260630   0.413                  0.078      0.081                0.060    0.060           0.0   6.49  UNITED FIDELITY BANK, FSB
+ 29566 20260930   0.060                  0.048      0.000                0.037   -0.325        2137.5   5.92  UNITED FIDELITY BANK, FSB
+ 57053 20220331   0.096                  0.049      0.050                0.056    0.056           0.0 121.85             SIGNATURE BANK
+ 57053 20220630   0.202                  0.189      0.189                0.044    0.044           0.0 115.97             SIGNATURE BANK
+ 57053 20220930   0.232                  0.288      0.288                0.040    0.040           0.0 114.47             SIGNATURE BANK
+ 57053 20221231   0.255                  0.347      0.348                0.048    0.048           0.0 110.36             SIGNATURE BANK
+ 57488 20241231   0.005                  0.029      0.018                0.013    0.000           3.0   0.25   METROPOLITAN CAPITAL B&T
+ 57488 20250331   0.004                  0.024      0.009                0.014   -0.008           5.8   0.26   METROPOLITAN CAPITAL B&T
+ 57488 20250630   0.004                  0.027      0.005                0.015   -0.020           8.6   0.25   METROPOLITAN CAPITAL B&T
+ 57488 20250930   0.002                  0.007      0.006                0.016    0.012           1.1   0.26   METROPOLITAN CAPITAL B&T
+ 59017 20220331   0.364                  0.006      0.006                0.036    0.036           0.0 187.12        FIRST REPUBLIC BANK
+ 59017 20220630   0.387                  0.003      0.003               -0.020   -0.020           0.0 197.91        FIRST REPUBLIC BANK
+ 59017 20220930   0.444                  0.005      0.005               -0.040   -0.040           0.0 205.11        FIRST REPUBLIC BANK
+ 59017 20221231   0.379                  0.007      0.008               -0.037   -0.037           0.0 212.64        FIRST REPUBLIC BANK
+
+FAILED BANKS 2000-2026 (FAILURE with an FDIC loss estimate, last report within 200 days of failure). Median [IQR].
+cost_per_serious = FDIC loss / (90+ and nonaccrual) at the last report; unshown = FDIC loss + reported equity;
+nco8_per_serious = charge-offs in the last 8 quarters / serious loans 8 quarters before failure;
+*_share_found = our hidden loss / unshown; overshoot = banks where our total hidden loss exceeds unshown.
+       era failures cost_per_serious unshown_per_serious nco8_per_serious credit_share_found total_share_found share_with_credit_hidden overshoot
+       all      582 2.08 [1.24-3.26]    2.30 [1.44-3.61] 1.92 [0.67-5.13]   0.23 [0.06-0.44]  0.24 [0.07-0.45]                     0.85        24
+ 2000-2007       32 2.33 [0.82-9.89]   3.39 [1.68-15.92] 1.69 [0.44-2.97]   0.00 [0.00-0.01]  0.07 [0.00-0.10]                     0.33         0
+ 2008-2012      465 2.04 [1.28-3.13]    2.19 [1.42-3.33] 2.35 [1.00-6.56]   0.29 [0.11-0.48]  0.29 [0.11-0.48]                     0.92        21
+ 2013-2026       85 2.63 [1.26-5.14]    3.14 [1.62-5.51] 0.35 [0.20-0.98]   0.01 [0.00-0.14]  0.04 [0.00-0.16]                     0.52         3

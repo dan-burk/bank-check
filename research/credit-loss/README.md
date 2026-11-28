@@ -1,0 +1,30 @@
+# Credit losses not yet recognized (research)
+
+A data study: can the call report estimate the credit losses a bank has
+not booked yet, and would adding them to the hidden-loss score have
+flagged failed banks earlier? Method, assumptions, results and open
+questions: [`docs/specs/credit-loss.md`](../../docs/specs/credit-loss.md).
+Nothing here feeds a mart or the app.
+
+Run from the repo root, after downloading the raw quarters and the
+hidden-loss history (`gh release download data-raw --dir pipeline/out/raw`,
+`gh release download data-marts --dir pipeline/out/marts --pattern 'hidden_loss_history.parquet'`):
+
+```sh
+Rscript research/credit-loss/01_pull_classes.R   # one-off FDIC pull of the class fields, ~17 min, resumable
+Rscript research/credit-loss/calibrate.R         # rates by class and period -> calibrate.txt
+Rscript research/credit-loss/oos.R               # out-of-sample model test   -> oos.txt
+Rscript research/credit-loss/score.R             # prototype score, UFB, backtest -> score.txt
+Rscript research/credit-loss/chart.R             # the PNGs
+```
+
+`rates.R` holds every formula, and `load.R` builds the bank-quarter panel.
+Full tables go to `out/` (gitignored).
+
+Charts:
+
+- `class_chargeoffs.png`: next-8-quarter charge-offs by loan class, 1984-2024.
+- `class_loss_rate.png`, `class_roll_rate.png`: the two rates by class, 2001-2024.
+- `oos_industry.png`: predicted vs actual charge-offs.
+- `oos_error.png`: error by model and period.
+- `ufb.png`: United Fidelity Bank.
