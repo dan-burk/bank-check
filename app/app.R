@@ -92,17 +92,7 @@ metric_footnote <- function(code, ind = FALSE, no_bank = FALSE) {
     swatches[[length(swatches) + 1]] <-
       line_swatch(COL_FG, "All banks*", if (no_bank) "solid" else "dashed")
   }
-  scale <- row$ind_scale[1]
-  ind_star <- if (ind) star_line(paste0(
-    "All banks: every FDIC-insured bank combined, their dollars summed ",
-    "and then divided, so the largest banks dominate it and it can sit ",
-    "outside the peer band, where each bank counts once",
-    if (identical(scale, "ann_q")) paste0(
-      ". Its average assets are the mean of two quarter-ends, close to but ",
-      "not exactly FDIC's daily average"),
-    if (identical(scale, "ann_ytd")) paste0(
-      ". Annualized from year-to-date dollars over the average of the ",
-      "quarter-ends since the prior year-end")))
+  ind_star <- if (ind) star_line("All banks: Every FDIC-insured bank combined")
 
   tagList(
     if (ind && no_bank) div(tags$strong("All FDIC-insured banks"),
