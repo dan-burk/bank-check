@@ -307,13 +307,11 @@ ui <- page_navbar(
     card(card_header("Balance Sheet Over Time"),
          plotlyOutput("ind_bs_plot", height = "420px"),
          div(class = "text-muted small",
-             "Quarter-end, nominal dollars. The allowance (−) is drawn as a positive amount.")),
+             "Quarter-end, nominal dollars.")),
     card(card_header("Income Statement Over Time"),
          plotlyOutput("ind_is_plot", height = "420px"),
          div(class = "text-muted small",
-             "Quarterly, nominal dollars. Subtracted (−) items are drawn as positive amounts.",
-             "Bond gains/losses and Other keep their sign: above zero added to net income, below zero cut it.",
-             "A gap means FDIC data does not cover that line for that quarter."))
+             "Quarter-end. Subtracted (−) items are drawn as positive amounts. Bond gains/losses and Other keep their sign (e.g. above zero, added to net income; below zero, subtracted from net income)."))
   ),
 
   nav_panel("Capital", ui_explorer("cap", EXPLORERS$cap$groups, EXPLORERS$cap$default)),
@@ -713,7 +711,7 @@ server <- function(input, output, session) {
     now <- industry()[1, ]
     div(class = "text-muted small mb-2",
         paste0("All ", format(now$n_banks, big.mark = ","),
-               " FDIC-insured banks combined, ", quarter_name(now$RISDATE), "."))
+               " FDIC-insured banks combined."))
   })
   # The Industry outputs depend only on the shipped mart and the toggles, so
   # they are cached app-wide: building and serializing the two history charts
