@@ -491,8 +491,6 @@ iq_date <- as.Date(as.character(iq$RISDATE), "%Y%m%d")
 iq_lab <- paste0("Q", (as.integer(substr(iq$RISDATE, 5, 6)) - 1) %/% 3 + 1,
                  "'", substr(iq$RISDATE, 3, 4))
 fixed <- list(
-  list("risk_cushion", risk_cushion(NULL, ind = ind), "LNLSGR", 2, "2019-01-01", FALSE,
-       c("Charge-offs" = "NTLNLSQ", "Allowance" = "LNATRES", "Noncurrent" = "NCLNLS")),
   list("prov_nco_bars", prov_nco_bars(NULL, mode = "pct", ind = ind), "LNLSGR", 3, "2022-01-01", TRUE,
        c("Provision" = "ELNATQ", "Charge-offs" = "NTLNLSQ")),
   list("funding_share", funding_share(NULL, ind = ind), "DEP", 1, "2015-01-01", FALSE,
@@ -653,25 +651,10 @@ if (!run_live) {
                    rdate[w10], round(comp[[nm]] / div, 2))
     }
 
-    # Risk vs cushion: FDIC's quarterly charge-offs, >= 2019, 2dp
+    # FDIC's quarterly charge-offs
     nco_full <- raw_flow(raw, "NTLNLSQ", "NTLNLS")
     w19 <- rdate >= as.Date("2019-01-01")
     nco19 <- nco_full[w19]; gross19 <- gross_full[w19]
-    rc_pct <- build("risk_cushion pct", risk_cushion(dfd))
-    expect_trace(tag("risk_cushion pct Charge-offs"), rc_pct$bt, "Charge-offs",
-                 rdate[w19], round(100 * nco19 / gross19, 2))
-    expect_trace(tag("risk_cushion pct Allowance"), rc_pct$bt, "Allowance",
-                 rdate[w19], round(raw$LNATRESR[w19], 2))
-    expect_trace(tag("risk_cushion pct Noncurrent"), rc_pct$bt, "Noncurrent",
-                 rdate[w19], round(raw$NCLNLSR[w19], 2))
-    rc_usd <- build("risk_cushion usd", risk_cushion(dfd, mode = "usd"))
-    div <- usd_div(c(raw$LNATRES[w19], raw$NCLNLS[w19], nco19))
-    expect_trace(tag("risk_cushion usd Charge-offs"), rc_usd$bt, "Charge-offs",
-                 rdate[w19], round(nco19 / div, 2))
-    expect_trace(tag("risk_cushion usd Allowance"), rc_usd$bt, "Allowance",
-                 rdate[w19], round(raw$LNATRES[w19] / div, 2))
-    expect_trace(tag("risk_cushion usd Noncurrent"), rc_usd$bt, "Noncurrent",
-                 rdate[w19], round(raw$NCLNLS[w19] / div, 2))
 
     # Provision vs charge-offs: FDIC's quarterly fields, >= 20220101,
     # 3dp pct / 2dp usd
@@ -703,6 +686,14 @@ if (!run_live) {
                  rdate[w19], round(raw$NCLNLSR[w19], 2))
     expect_trace(tag("pipeline Allowance"), pl$bt, "Allowance",
                  rdate[w19], round(raw$LNATRESR[w19], 2))
+    pl_usd <- build("pipeline_lines usd", pipeline_lines(dfd, mode = "usd"))
+    div <- usd_div(c(raw$P3LNLS[w19], raw$NCLNLS[w19], raw$LNATRES[w19]))
+    expect_trace(tag("pipeline usd 30-89"), pl_usd$bt, "30-89 days late",
+                 rdate[w19], round(raw$P3LNLS[w19] / div, 2))
+    expect_trace(tag("pipeline usd Noncurrent"), pl_usd$bt, "Noncurrent",
+                 rdate[w19], round(raw$NCLNLS[w19] / div, 2))
+    expect_trace(tag("pipeline usd Allowance"), pl_usd$bt, "Allowance",
+                 rdate[w19], round(raw$LNATRES[w19] / div, 2))
 
     # metric_ts spot checks: $ level with the shared-axis divisor, a
     # %-of-assets rescale, and a native FDIC pct passed through untouched

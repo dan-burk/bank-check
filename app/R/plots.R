@@ -4,7 +4,7 @@
 # (usd_axis_unit), never per series.
 #
 # Two-bank convention on the fixed multi-series charts (funding_share,
-# pipeline_lines, risk_cushion): color follows the SERIES there, so the
+# pipeline_lines): color follows the SERIES there, so the
 # bank is encoded by line dash instead: solid = primary, dotted = the
 # comparison bank (df2). Dotted threshold/CECL lines are shapes, not
 # traces, and are unaffected. Faded dashed = all FDIC-insured banks
@@ -338,77 +338,6 @@ loan_mix <- function(df, mode = "pct", from_date = as.Date("2010-01-01"),
   base_layout(p, if (mode == "pct") "% of gross loans" else sc$word)
 }
 
-# Risk vs cushion: allowance, noncurrent, and quarterly charge-offs on ONE
-# axis, in $ or as % of gross loans. The divergence between red and blue is
-# the story; the $ view shows how a growing book turns flat rates into
-# rising dollars.
-# df2 = comparison bank: allowance and noncurrent dotted, charge-off bars
-# grouped in a second muted hue. The usd view with a much larger comparison
-# bank compresses the primary; pct is the comparable view and the default.
-# ind = the industry mart: "All banks" twins of all three series, pct mode
-# only (summed industry dollars would flatten the bank) and hidden with
-# df2. df = NULL draws them alone.
-risk_cushion <- function(df, mode = "pct", df2 = NULL,
-                         from_date = as.Date("2019-01-01"), ind = NULL) {
-  banks <- if (is.null(df)) list() else if (is.null(df2)) list(df) else list(df, df2)
-  bar_cols <- c("#D9B8B3", "#C3CBD4")
-  dds <- lapply(banks, function(b) dplyr::filter(b, date >= from_date))
-  # Dollar unit pooled across BOTH banks: one axis, one unit
-  sc <- if (mode == "usd") {
-    usd_axis_unit(unlist(lapply(dds, function(d) {
-      c(d$LNATRES, d$NCLNLS, d$NTLNLSQ)
-    })))
-  } else NULL
-  y_title <- if (mode == "usd") sc$word else "% of gross loans"
-  p <- plotly::plot_ly()
-  for (i in seq_along(banks)) {
-    dd <- dds[[i]]
-    if (mode == "usd") {
-      alw <- dd$LNATRES / sc$div; nc <- dd$NCLNLS / sc$div
-      nco <- dd$NTLNLSQ / sc$div
-      hv <- function(pre) paste0(pre, ": $%{y}", sc$letter)
-    } else {
-      alw <- dd$LNATRESR; nc <- dd$NCLNLSR
-      nco <- 100 * dd$NTLNLSQ / dd$gross_lns
-      hv <- function(pre) paste0(pre, ": %{y}%")
-    }
-    tag <- if (length(banks) > 1) paste0(" - ", banks[[i]]$label[1]) else ""
-    dash <- if (i == 1) NULL else "dot"
-    mk <- function(color) if (i == 1) list(size = 5, color = color) else NULL
-    line_mode <- if (i == 1) "lines+markers" else "lines"
-    p <- p |>
-      plotly::add_bars(x = dd$date, y = round(nco, 2),
-                       name = paste0("Charge-offs", tag),
-                       marker = list(color = bar_cols[i]),
-                       hovertemplate = hv(paste0("Charge-offs", tag))) |>
-      plotly::add_trace(x = dd$date, y = round(alw, 2),
-                        name = paste0("Allowance", tag),
-                        type = "scatter", mode = line_mode,
-                        line = list(color = COL_MAIN, width = 2, dash = dash),
-                        marker = mk(COL_MAIN),
-                        hovertemplate = hv(paste0("Allowance", tag))) |>
-      plotly::add_trace(x = dd$date, y = round(nc, 2),
-                        name = paste0("Noncurrent", tag),
-                        type = "scatter", mode = line_mode,
-                        line = list(color = COL_ALERT, width = 2, dash = dash),
-                        marker = mk(COL_ALERT),
-                        hovertemplate = hv(paste0("Noncurrent", tag)))
-  }
-  if (mode == "pct" && is.null(df2)) {
-    p <- add_industry_lines(p, ind, list(
-      # A line, not bars: a darker shade of the bars' muted red
-      list(name = "Charge-offs", color = "#B07A72", num = "NTLNLSQ", den = "LNLSGR"),
-      list(name = "Allowance",   color = COL_MAIN,  num = "LNATRES", den = "LNLSGR"),
-      list(name = "Noncurrent",  color = COL_ALERT, num = "NCLNLS",  den = "LNLSGR")
-    ), from_date, alone = is.null(df))
-  }
-  p <- plotly::layout(p, barmode = "group")
-  # from_date first so c() keeps the Date class
-  to_date <- max(do.call(c, c(list(from_date), lapply(dds, `[[`, "date"),
-    if (!is.null(ind)) list(as.Date(as.character(ind$RISDATE), "%Y%m%d")))))
-  cecl_marker(base_layout(p, y_title), from_date, to_date)
-}
-
 # CECL adoption markers: the allowance definition changed for large banks
 # in 2020 and for smaller banks in 2023. The labelled line is the whole
 # explanation. Each line is drawn only when the chart's data starts before
@@ -451,57 +380,70 @@ cecl_marker <- function(p, from_date, to_date, cats = NULL) {
 # Delinquency pipeline lines. df2 = comparison bank, dotted, no markers.
 # ind = industry_quarterly mart: each series gets a faded dashed "All banks"
 # twin, summed dollars / summed gross loans (never a mean of bank ratios).
-# Percent only, so no dollar rescaling. Hidden when df2 is set (nine lines
-# is too many). A mart built before P3LNLS/NCLNLS were summed just skips
-# those two lines. df = NULL (no bank picked) draws the industry lines alone,
-# full-strength instead of faded.
-pipeline_lines <- function(df, df2 = NULL, from_date = as.Date("2019-01-01"),
-                           ind = NULL) {
+# mode = "pct" (% of gross loans) or "usd" (the same lines in dollars, one
+# unit pooled across both banks). Industry lines on pct only (summed
+# industry dollars would flatten the bank), and hidden when df2 is set
+# (nine lines is too many). A mart built before P3LNLS/NCLNLS were summed
+# just skips those two lines. df = NULL (no bank picked) draws the industry
+# lines alone, full-strength instead of faded; beside a bank they start
+# legend-only.
+pipeline_lines <- function(df, mode = "pct", df2 = NULL,
+                           from_date = as.Date("2019-01-01"), ind = NULL) {
   banks <- if (is.null(df)) list() else if (is.null(df2)) list(df) else list(df, df2)
   series <- list(
-    list(col = "p3_pct",   name = "30-89 days late", color = COL_EARLY, ind = "P3LNLS"),
-    list(col = "NCLNLSR",  name = "Noncurrent",      color = COL_ALERT, ind = "NCLNLS"),
-    list(col = "LNATRESR", name = "Allowance",       color = COL_MAIN,  ind = "LNATRES")
+    list(col = "p3_pct",   name = "30-89 days late", color = COL_EARLY, num = "P3LNLS"),
+    list(col = "NCLNLSR",  name = "Noncurrent",      color = COL_ALERT, num = "NCLNLS"),
+    list(col = "LNATRESR", name = "Allowance",       color = COL_MAIN,  num = "LNATRES")
   )
+  dds <- lapply(banks, function(b) b[b$date >= from_date, ])
+  sc <- if (mode == "usd") {
+    usd_axis_unit(unlist(lapply(dds, function(d) {
+      unlist(lapply(series, function(s) d[[s$num]]))
+    })))
+  } else NULL
+  hv <- if (mode == "usd") paste0("$%{y}", sc$letter) else "%{y}%"
   p <- plotly::plot_ly()
   for (i in seq_along(banks)) {
-    dd <- banks[[i]][banks[[i]]$date >= from_date, ]
+    dd <- dds[[i]]
     for (s in series) {
       nm <- if (length(banks) > 1)
         paste0(s$name, " - ", banks[[i]]$label[1]) else s$name
+      y <- if (mode == "usd") dd[[s$num]] / sc$div else dd[[s$col]]
       if (i == 1) {
         p <- plotly::add_trace(
-          p, x = dd$date, y = round(dd[[s$col]], 2), name = nm,
+          p, x = dd$date, y = round(y, 2), name = nm,
           type = "scatter", mode = "lines+markers",
           line = list(color = s$color, width = 2),
           marker = list(size = 5, color = s$color),
-          hovertemplate = "%{y}%"
+          hovertemplate = hv
         )
       } else {
         p <- plotly::add_trace(
-          p, x = dd$date, y = round(dd[[s$col]], 2), name = nm,
+          p, x = dd$date, y = round(y, 2), name = nm,
           type = "scatter", mode = "lines",
           line = list(color = s$color, width = 2, dash = "dot"),
-          hovertemplate = "%{y}%"
+          hovertemplate = hv
         )
       }
     }
   }
-  if (is.null(df2)) {
+  if (mode == "pct" && is.null(df2)) {
     p <- add_industry_lines(p, ind, lapply(series, function(s) {
-      list(name = s$name, color = s$color, num = s$ind, den = "LNLSGR")
-    }), from_date, alone = is.null(df))
+      list(name = s$name, color = s$color, num = s$num, den = "LNLSGR")
+    }), from_date, alone = is.null(df),
+    visible = if (is.null(df)) TRUE else "legendonly")
   }
-  base_layout(p, "% of gross loans")
+  base_layout(p, if (mode == "usd") sc$word else "% of gross loans")
 }
 
 # Each series' "All banks" twin (industry_series, % of den) on a fixed
 # multi-series chart: faded dashed beside a bank, solid when alone (no bank
 # picked). series: list(name, color, num, den). A series whose columns the
 # mart lacks is skipped. digits matches the bank traces' rounding; x maps
-# the dates for charts on a category axis.
+# the dates for charts on a category axis. visible = "legendonly" starts
+# them off, greyed in the legend, one click away.
 add_industry_lines <- function(p, ind, series, from_date, alone,
-                               digits = 2, x = identity) {
+                               digits = 2, x = identity, visible = TRUE) {
   for (s in series) {
     v <- industry_series(ind, s$num, s$den)
     if (is.null(v)) next
@@ -512,7 +454,7 @@ add_industry_lines <- function(p, ind, series, from_date, alone,
       type = "scatter", mode = "lines", opacity = if (alone) 1 else 0.5,
       line = list(color = s$color, width = if (alone) 2 else 1.5,
                   dash = if (alone) "solid" else "dash"),
-      hovertemplate = "%{y}%"
+      hovertemplate = "%{y}%", visible = visible
     )
   }
   p
