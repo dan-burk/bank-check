@@ -306,10 +306,8 @@ stopifnot(length(tr0) == 1, identical(tr0[[1]]$line$dash, "solid"),
           max(as.Date(names(got0))) == max(iv$date),                  # alone: full history
           all(iv$date[is.finite(iv$y)] %in% as.Date(names(got0))))
 cat("ok: metric_ts All banks line (every metric, $ mode hidden, clipped, alone)\n")
-ok("risk_cushion pct", risk_cushion(dac))
-ok("risk_cushion usd", risk_cushion(dac, mode = "usd"))
-ok("risk_cushion pct df2", risk_cushion(dac, df2 = fbt))
-ok("risk_cushion usd df2", risk_cushion(dac, mode = "usd", df2 = fbt))
+ok("pipeline_lines usd", pipeline_lines(dac, mode = "usd"))
+ok("pipeline_lines usd df2", pipeline_lines(dac, mode = "usd", df2 = fbt))
 ok("prov_nco_bars usd", prov_nco_bars(dac))
 ok("prov_nco_bars pct", prov_nco_bars(dac, mode = "pct"))
 ok("loan_mix pct", loan_mix(dac))
@@ -322,8 +320,8 @@ ok("funding_share df2", funding_share(dac, df2 = fbt))
 # = summed dollars / summed denominator at the chart's rounding
 nm_all <- function(p) grep("All banks", pl_names(p), value = TRUE)
 fx <- list(
-  list(f = function(...) risk_cushion(...), digits = 2, den = "LNLSGR",
-       lines = c("Charge-offs" = "NTLNLSQ", "Allowance" = "LNATRES", "Noncurrent" = "NCLNLS"),
+  list(f = function(...) pipeline_lines(...), digits = 2, den = "LNLSGR",
+       lines = c("30-89 days late" = "P3LNLS", "Noncurrent" = "NCLNLS", "Allowance" = "LNATRES"),
        from = as.Date("2019-01-01"), df2 = TRUE, usd = TRUE),
   list(f = function(...) prov_nco_bars(...), digits = 3, den = "LNLSGR",
        lines = c("Provision" = "ELNATQ", "Charge-offs" = "NTLNLSQ"),
@@ -357,7 +355,7 @@ pp <- plotly::plotly_build(prov_nco_bars(dac, mode = "pct", ind = ind_full))
 ca <- pp$x$layout$xaxis$categoryarray
 stopifnot(all(unlist(pp$x$data[[3]]$x) %in% ca), all(dac$qlab[dac$RISDATE >= 20220101] %in% ca),
           identical(ca[1], "Q1'22"))
-cat("ok: risk_cushion, prov_nco_bars, funding_share All banks lines\n")
+cat("ok: pipeline_lines, prov_nco_bars, funding_share All banks lines\n")
 # Loan Mix: industry bands (dashed edges beside a bank, filled alone), % only;
 # each band = summed field / summed gross loans
 lm_all <- function(...) Filter(function(t) grepl("- All banks$", t$name),
@@ -534,10 +532,9 @@ shiny::testServer(app = "app", {
             !grepl("All banks", output$cap_caveat$html))
   cat("ok: explorers and sens_plot industry-only before any pick\n")
   # Reserves and Funding Mix: industry lines alone on the % views (if the
-  # mart has their columns); rc and funding carry the prompt in their note
-  session$setInputs(rc_mode = "pct", prov_mode = "pct")
-  fixed_nb <- list(list("rc_plot", "rc_note", c("NTLNLSQ", "LNATRES", "NCLNLS", "LNLSGR"), TRUE),
-                   list("prov_plot", "prov_note", c("ELNATQ", "NTLNLSQ", "LNLSGR"), FALSE),
+  # mart has their columns); each carries the prompt in its note
+  session$setInputs(prov_mode = "pct")
+  fixed_nb <- list(list("prov_plot", "prov_note", c("ELNATQ", "NTLNLSQ", "LNLSGR"), TRUE),
                    list("funding_share_plot", "funding_note", c("COREDEP", "BRO", "DEPUNINS", "DEP"), TRUE))
   for (f in fixed_nb) {
     if (all(f[[3]] %in% names(ind))) {
@@ -550,16 +547,19 @@ shiny::testServer(app = "app", {
       stopifnot(grepl("Search for a bank", conditionMessage(e)))
     }
   }
-  session$setInputs(rc_mode = "usd")       # $ view: no industry, prompt on the chart
-  e <- tryCatch({ output$rc_plot; NULL }, error = function(e) e)
-  stopifnot(grepl("Search for a bank", conditionMessage(e)), is.null(output$rc_note$html))
-  session$setInputs(rc_mode = "pct")
-  cat("ok: rc, prov, funding industry-only before any pick\n")
+  # $ views: no industry, prompt on the chart
+  session$setInputs(prov_mode = "usd", pipeline_mode = "usd")
+  for (f in list(c("prov_plot", "prov_note"), c("pipeline_plot", "pipeline_note"))) {
+    e <- tryCatch({ output[[f[1]]]; NULL }, error = function(e) e)
+    stopifnot(grepl("Search for a bank", conditionMessage(e)), is.null(output[[f[2]]]$html))
+  }
+  session$setInputs(prov_mode = "pct", pipeline_mode = "pct")
+  cat("ok: pipeline, prov, funding industry-only before any pick\n")
 
   traj_picks <- as.character(head(FAIL_META$CERT, 3))
   session$setInputs(
     bank_pick = "17437", compare = "3973",
-    rc_mode = "pct", mix_mode = "pct", prov_mode = "pct",
+    pipeline_mode = "pct", mix_mode = "pct", prov_mode = "pct",
     traj_metric = "NCLNLSR",
     traj_region = c("Midwest", "Northeast", "South", "West"),
     traj_size = c("Under $100M", "$100M to $1B", "$1B to $10B", "Over $10B"),
@@ -572,7 +572,7 @@ shiny::testServer(app = "app", {
             "ind_bs_plot", "ind_is_plot",
             "cap_plot", "cap_caveat", "cap_chip",
             "aq_plot", "earn_plot", "liq_plot",
-            "pipeline_plot", "rc_plot", "prov_plot", "mix_plot",
+            "pipeline_plot", "prov_plot", "mix_plot",
             "funding_share_plot", "sens_plot", "sens_caveat",
             "traj_title", "traj_plot", "dict_table", "dict_full",
             "legal_docs")
@@ -617,19 +617,25 @@ shiny::testServer(app = "app", {
   session$setInputs(prov_mode = "usd")
   stopifnot(!is.null(output$prov_plot))
   cat("ok output: prov_plot usd\n")
+  # Delinquency $ view: both banks in dollars, no industry lines
+  session$setInputs(pipeline_mode = "usd")
+  pj <- jsonlite::fromJSON(output$pipeline_plot, simplifyVector = FALSE)
+  stopifnot(length(pj$x$data) == 6,
+            !any(grepl("All banks", vapply(pj$x$data, `[[`, "", "name"))),
+            any(grepl("^\\$ (millions|billions)$", unlist(pj$x$layout$yaxis$title))))
+  session$setInputs(pipeline_mode = "pct")
+  cat("ok output: pipeline_plot usd\n")
 
   # Industry lines (and their footer note) only without a comparison bank;
   # pipeline's start legend-only beside a bank, so it has no note
-  stopifnot(is.null(output$pipeline_note$html),
-            is.null(output$rc_note$html), is.null(output$funding_note$html))
+  stopifnot(is.null(output$pipeline_note$html), is.null(output$funding_note$html))
   session$setInputs(compare = character(0))
   stopifnot(is.null(cmp()), !is.null(output$pipeline_plot),
             is.null(output$pipeline_note$html))
-  if ("NTLNLSQ" %in% names(ind)) {
-    session$setInputs(rc_mode = "pct", prov_mode = "pct")
-    rj <- jsonlite::fromJSON(output$rc_plot, simplifyVector = FALSE)
-    stopifnot(sum(grepl("All banks", vapply(rj$x$data, function(t) t$name %||% "", ""))) == 3,
-              grepl("Dashed = all FDIC-insured banks", output$rc_note$html),
+  if (all(c("ELNATQ", "NTLNLSQ", "LNLSGR") %in% names(ind))) {
+    session$setInputs(prov_mode = "pct")
+    rj <- jsonlite::fromJSON(output$prov_plot, simplifyVector = FALSE)
+    stopifnot(sum(grepl("All banks", vapply(rj$x$data, function(t) t$name %||% "", ""))) == 2,
               grepl("Dashed = all FDIC-insured banks", output$prov_note$html))
   }
   cat("ok output: pipeline_note shown only without a comparison bank\n")

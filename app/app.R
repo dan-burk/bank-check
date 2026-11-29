@@ -322,45 +322,34 @@ ui <- page_navbar(
       nav_panel(
         "Delinquency",
         card(
-          chip_header("The Pipeline: 30-89 Days Late, Noncurrent, Allowance",
-                      "Asset Quality"),
+          mode_header("The Pipeline: 30-89 Days Late, Noncurrent, Allowance",
+                      "pipeline_mode"),
           plotlyOutput("pipeline_plot", height = "440px"),
+          # The gross-loans sentence and its footnote describe the % view only
           card_footer(class = "text-muted small",
-                      div(paste0("Each line is a share of gross loans*. ",
-                                 "Noncurrent: 90+ days past due or nonaccrual ",
+                      conditionalPanel("input.pipeline_mode == 'pct'",
+                                       "Each line is a share of gross loans*."),
+                      div(paste0("Noncurrent: 90+ days past due or nonaccrual ",
                                  "(loans the bank stopped booking interest on ",
                                  "because full collection is doubtful).")),
                       uiOutput("pipeline_note"),
-                      star_line("Gross loans: all loans before subtracting the allowance"),
+                      conditionalPanel("input.pipeline_mode == 'pct'",
+                        star_line("Gross loans: all loans before subtracting the allowance")),
                       star_line("Allowance: money set aside for expected loan losses"))
         )
       ),
       nav_panel(
         "Reserves",
-        layout_columns(
-          col_widths = breakpoints(xs = c(12, 12), lg = c(6, 6)),
-          card(mode_header("Risk Vs Cushion", "rc_mode"),
-               plotlyOutput("rc_plot", height = "400px"),
-               card_footer(class = "text-muted small",
-                           div(paste0("The allowance* should cover the ",
-                                      "noncurrent* line. Below 1x coverage is ",
-                                      "a flag, not a verdict: troubled loans ",
-                                      "backed by collateral recover some ",
-                                      "value.")),
-                           uiOutput("rc_note"),
-                           star_line("Allowance: money set aside for expected loan losses"),
-                           star_line("Noncurrent: loans 90+ days past due or no longer collecting interest"))),
-          card(mode_header("Provision Vs Charge-Offs", "prov_mode"),
-               plotlyOutput("prov_plot", height = "400px"),
-               card_footer(class = "text-muted small",
-                           div(paste0("Provision* adds to the allowance; ",
-                                      "charge-offs* take from it. Provision ",
-                                      "trailing charge-offs thins the ",
-                                      "cushion.")),
-                           uiOutput("prov_note"),
-                           star_line("Provision: money the bank sets aside this quarter for expected loan losses"),
-                           star_line("Charge-off: a loan written off as uncollectible")))
-        )
+        card(mode_header("Provision Vs Charge-Offs", "prov_mode"),
+             plotlyOutput("prov_plot", height = "440px"),
+             card_footer(class = "text-muted small",
+                         div(paste0("Provision* adds to the allowance; ",
+                                    "charge-offs* take from it. Provision ",
+                                    "trailing charge-offs thins the ",
+                                    "cushion.")),
+                         uiOutput("prov_note"),
+                         star_line("Provision: money the bank sets aside this quarter for expected loan losses"),
+                         star_line("Charge-off: a loan written off as uncollectible")))
       ),
       nav_panel(
         "Loan Mix",
@@ -778,58 +767,47 @@ server <- function(input, output, session) {
               peer = peer_for(code, PEER), ind = ind)
   }
 
-  # Fixed-purpose charts. bank_gate() on the first chart of each screen;
-  # prov_plot shares the Reserves screen with rc_plot, so it stays silent ----
-  # No bank picked: the industry lines alone, so this screen's prompt moves
-  # to pipeline_note instead of bank_gate()
+  # Fixed-purpose charts. bank_gate() on the first chart of each screen ----
+  # No bank picked: the industry lines alone (% view only), so this screen's
+  # prompt moves to pipeline_note instead of bank_gate()
+  pipeline_mode <- reactive(input$pipeline_mode %||% "pct")
   output$pipeline_plot <- renderPlotly({
     if (!bank_picked()) {
-      validate(need(!is.null(INDUSTRY), EMPTY_MSG))
+      validate(need(!is.null(INDUSTRY) && pipeline_mode() == "pct", EMPTY_MSG))
       return(pipeline_lines(NULL, ind = INDUSTRY))
     }
-    pipeline_lines(cur(), df2 = cmp(), ind = INDUSTRY)
+    pipeline_lines(cur(), mode = pipeline_mode(), df2 = cmp(), ind = INDUSTRY)
   })
   # Prompt only before a pick; beside a bank the industry lines start legend-only
   output$pipeline_note <- renderUI({
-    if (!bank_picked())
+    if (!bank_picked() && pipeline_mode() == "pct")
       div(tags$strong("All FDIC-insured banks"), " (their loans combined). ", EMPTY_MSG)
   })
   # Reserves and Funding Mix: "All banks" lines on % views (and without a
   # comparison bank where the chart already has six lines). With no bank
-  # picked they draw alone if the mart has every column they need;
-  # rc_plot then moves the screen's prompt to rc_note, as pipeline does.
+  # picked they draw alone if the mart has every column they need, and the
+  # screen's prompt moves to the note, as pipeline does.
   ind_has <- function(...) all(c(...) %in% names(INDUSTRY))
-  rc_ind <- reactive(identical(input$rc_mode, "pct") && is.null(cmp()) &&
-                       ind_has("NTLNLSQ", "LNATRES", "NCLNLS", "LNLSGR"))
   prov_ind <- reactive(identical(input$prov_mode, "pct") &&
                          ind_has("ELNATQ", "NTLNLSQ", "LNLSGR"))
   fund_ind <- reactive(is.null(cmp()) && ind_has("COREDEP", "BRO", "DEPUNINS", "DEP"))
-  ind_note <- function(drawn, prompt = TRUE) {
+  ind_note <- function(drawn) {
     if (!drawn) return(NULL)
     if (!bank_picked()) {
-      div(tags$strong("All FDIC-insured banks"), " (combined).",
-          if (prompt) paste0(" ", EMPTY_MSG))
+      div(tags$strong("All FDIC-insured banks"), " (combined). ", EMPTY_MSG)
     } else {
       div(paste0("Dashed = all FDIC-insured banks combined (summed dollars, so ",
                  "the largest banks dominate)."))
     }
   }
-  output$rc_plot <- renderPlotly({
-    if (!bank_picked()) {
-      validate(need(rc_ind(), EMPTY_MSG))
-      return(risk_cushion(NULL, mode = "pct", ind = INDUSTRY))
-    }
-    risk_cushion(cur(), mode = input$rc_mode, df2 = cmp(), ind = INDUSTRY)
-  })
-  output$rc_note <- renderUI(ind_note(rc_ind()))
   output$prov_plot <- renderPlotly({
     if (!bank_picked()) {
-      req(prov_ind())
+      validate(need(prov_ind(), EMPTY_MSG))
       return(prov_nco_bars(NULL, mode = "pct", ind = INDUSTRY))
     }
     prov_nco_bars(cur(), mode = input$prov_mode, ind = INDUSTRY)
   })
-  output$prov_note <- renderUI(ind_note(prov_ind(), prompt = FALSE))
+  output$prov_note <- renderUI(ind_note(prov_ind()))
   mix_ind <- reactive(identical(input$mix_mode, "pct") &&
                         ind_has("LNLSGR", "LNAG", "LNRECONS", "LNRENRES",
                                 "LNREMULT", "LNRE", "LNCI"))
