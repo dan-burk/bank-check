@@ -222,7 +222,8 @@ if (is.null(ind_dq$NCLNLS)) ind_dq$NCLNLS <- 0.010 * ind_dq$LNLSGR
 pl_names <- function(p) vapply(plotly::plotly_build(p)$x$data, function(t) t$name, "")
 ind_lines <- paste(c("30-89 days late", "Noncurrent", "Allowance"), "- All banks")
 pl <- plotly::plotly_build(pipeline_lines(dac, ind = ind_dq))$x$data
-stopifnot(identical(vapply(pl, `[[`, "", "name")[4:6], ind_lines))
+stopifnot(identical(vapply(pl, `[[`, "", "name")[4:6], ind_lines),
+          all(vapply(pl[4:6], function(t) identical(t$visible, "legendonly"), NA)))
 w <- ind_dq[ind_dq$RISDATE >= 20190101, ]; w <- w[order(w$RISDATE), ]
 for (k in 1:3) {
   stopifnot(isTRUE(all.equal(as.numeric(unlist(pl[[3 + k]]$y)),
@@ -617,12 +618,13 @@ shiny::testServer(app = "app", {
   stopifnot(!is.null(output$prov_plot))
   cat("ok output: prov_plot usd\n")
 
-  # Industry lines (and their footer note) only without a comparison bank
-  stopifnot(!grepl("Dashed", output$pipeline_note$html),
+  # Industry lines (and their footer note) only without a comparison bank;
+  # pipeline's start legend-only beside a bank, so it has no note
+  stopifnot(is.null(output$pipeline_note$html),
             is.null(output$rc_note$html), is.null(output$funding_note$html))
   session$setInputs(compare = character(0))
   stopifnot(is.null(cmp()), !is.null(output$pipeline_plot),
-            grepl("Dashed = all FDIC-insured banks", output$pipeline_note$html))
+            is.null(output$pipeline_note$html))
   if ("NTLNLSQ" %in% names(ind)) {
     session$setInputs(rc_mode = "pct", prov_mode = "pct")
     rj <- jsonlite::fromJSON(output$rc_plot, simplifyVector = FALSE)

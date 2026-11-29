@@ -327,12 +327,11 @@ ui <- page_navbar(
           plotlyOutput("pipeline_plot", height = "440px"),
           card_footer(class = "text-muted small",
                       div(paste0("Each line is a share of gross loans*. ",
-                                 "Noncurrent = 90+ days past due or on ",
-                                 "nonaccrual*. The allowance* should cover ",
-                                 "the red line.")),
+                                 "Noncurrent: 90+ days past due or nonaccrual ",
+                                 "(loans the bank stopped booking interest on ",
+                                 "because full collection is doubtful).")),
                       uiOutput("pipeline_note"),
                       star_line("Gross loans: all loans before subtracting the allowance"),
-                      star_line("Nonaccrual: loans the bank stopped booking interest on because full collection is doubtful"),
                       star_line("Allowance: money set aside for expected loan losses"))
         )
       ),
@@ -790,11 +789,10 @@ server <- function(input, output, session) {
     }
     pipeline_lines(cur(), df2 = cmp(), ind = INDUSTRY)
   })
-  # Industry lines are drawn only without a comparison bank
+  # Prompt only before a pick; beside a bank the industry lines start legend-only
   output$pipeline_note <- renderUI({
     if (!bank_picked())
       div(tags$strong("All FDIC-insured banks"), " (their loans combined). ", EMPTY_MSG)
-    else if (is.null(cmp())) div("Dashed = all FDIC-insured banks (their loans combined).")
   })
   # Reserves and Funding Mix: "All banks" lines on % views (and without a
   # comparison bank where the chart already has six lines). With no bank

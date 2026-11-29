@@ -454,7 +454,7 @@ cecl_marker <- function(p, from_date, to_date, cats = NULL) {
 # Percent only, so no dollar rescaling. Hidden when df2 is set (nine lines
 # is too many). A mart built before P3LNLS/NCLNLS were summed just skips
 # those two lines. df = NULL (no bank picked) draws the industry lines alone,
-# full-strength instead of faded.
+# full-strength instead of faded; beside a bank they start legend-only.
 pipeline_lines <- function(df, df2 = NULL, from_date = as.Date("2019-01-01"),
                            ind = NULL) {
   banks <- if (is.null(df)) list() else if (is.null(df2)) list(df) else list(df, df2)
@@ -490,7 +490,8 @@ pipeline_lines <- function(df, df2 = NULL, from_date = as.Date("2019-01-01"),
   if (is.null(df2)) {
     p <- add_industry_lines(p, ind, lapply(series, function(s) {
       list(name = s$name, color = s$color, num = s$ind, den = "LNLSGR")
-    }), from_date, alone = is.null(df))
+    }), from_date, alone = is.null(df),
+    visible = if (is.null(df)) TRUE else "legendonly")
   }
   base_layout(p, "% of gross loans")
 }
@@ -499,9 +500,10 @@ pipeline_lines <- function(df, df2 = NULL, from_date = as.Date("2019-01-01"),
 # multi-series chart: faded dashed beside a bank, solid when alone (no bank
 # picked). series: list(name, color, num, den). A series whose columns the
 # mart lacks is skipped. digits matches the bank traces' rounding; x maps
-# the dates for charts on a category axis.
+# the dates for charts on a category axis. visible = "legendonly" starts
+# them off, greyed in the legend, one click away.
 add_industry_lines <- function(p, ind, series, from_date, alone,
-                               digits = 2, x = identity) {
+                               digits = 2, x = identity, visible = TRUE) {
   for (s in series) {
     v <- industry_series(ind, s$num, s$den)
     if (is.null(v)) next
@@ -512,7 +514,7 @@ add_industry_lines <- function(p, ind, series, from_date, alone,
       type = "scatter", mode = "lines", opacity = if (alone) 1 else 0.5,
       line = list(color = s$color, width = if (alone) 2 else 1.5,
                   dash = if (alone) "solid" else "dash"),
-      hovertemplate = "%{y}%"
+      hovertemplate = "%{y}%", visible = visible
     )
   }
   p
