@@ -368,6 +368,9 @@ stopifnot(length(lb) == 7, length(la) == 7,
           isTRUE(all.equal(as.numeric(unlist(la[[6]]$y)), round(100 * w$LNCI / w$LNLSGR, 2))),
           length(lm_all(dac, mode = "usd", ind = ind_full)) == 0,
           length(lm_all(dac)) == 0)
+# Beside a bank the lines start legend-only; alone they are shown
+stopifnot(all(vapply(lb, function(t) identical(t$visible, "legendonly"), NA)),
+          !any(vapply(la, function(t) identical(t$visible, "legendonly"), NA)))
 cat("ok: loan_mix All banks bands\n")
 # Funding Mix Core line = COREDEP/DEP, sharing the deposits denominator
 # with Brokered and Uninsured (FDIC's COREDEPR is % of ASSETS, not deposits)

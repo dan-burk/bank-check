@@ -282,8 +282,8 @@ funding_share <- function(df, df2 = NULL, from_date = as.Date("2015-01-01"),
 
 # Loan-book mix, stacked $ or share of gross loans. ind = the industry
 # mart: in the % view, the "All banks" mix as dashed band edges over the
-# bank's bands (summed dollars / summed gross loans), or as the filled
-# bands alone when df = NULL. Skipped if the mart lacks a band's field.
+# bank's bands (summed dollars / summed gross loans), starting legend-only,
+# or as the filled bands alone when df = NULL. Skipped if the mart lacks a band's field.
 loan_mix <- function(df, mode = "pct", from_date = as.Date("2010-01-01"),
                      ind = NULL) {
   comps <- list(
@@ -332,7 +332,7 @@ loan_mix <- function(df, mode = "pct", from_date = as.Date("2010-01-01"),
                              type = "scatter", mode = "lines",
                              stackgroup = "ind", fill = "none",
                              line = list(color = cm$color, width = 1.5, dash = "dash"),
-                             hovertemplate = "%{y}%")
+                             hovertemplate = "%{y}%", visible = "legendonly")
     }
   }
   base_layout(p, if (mode == "pct") "% of gross loans" else sc$word)
