@@ -4,9 +4,9 @@ _Last updated: July 8, 2026_
 
 This site is provided for general informational and educational purposes only. Nothing here is financial, legal, tax, or investment advice, and nothing here is a recommendation to open, close, or move an account at any institution.
 
-**Not affiliated with the FDIC.** All data comes from the public FDIC BankFind Suite API. This site is not endorsed by, sponsored by, or affiliated with the Federal Deposit Insurance Corporation or any other government agency.
+**Not affiliated with any government agency.** Data comes from public sources: the FDIC (BankFind Suite: Call Reports and bank failures) and FRED from the St. Louis Fed (Treasury rates, and Freddie Mac mortgage rates). This site is not endorsed by, sponsored by, or affiliated with any of them.
 
-**Data accuracy.** Figures are derived from FDIC Call Report filings and may lag official releases, contain source errors, or be restated after they are pulled. No warranty is made about completeness or accuracy. Verify anything material at [fdic.gov](https://www.fdic.gov) or directly with the bank before acting on it.
+**Data accuracy.** Figures are derived from these public sources and may lag official releases, contain source errors, or be restated after they are pulled. No warranty is made about completeness or accuracy. Verify anything material with the original source or directly with the bank before acting on it.
 
 **Charts, comparisons, and any scores are editorial, not ratings.** Everything shown here is a presentation of public data or a calculation from it. It is an opinion, not a rating from a credit rating agency, a regulator, or any professional certification, and it is not a substitute for your own research.
 
