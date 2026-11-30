@@ -10,7 +10,7 @@ By using this site you agree to these terms.
 
 **Not permitted.** Bulk automated scraping of this site, reselling or republishing its charts, comparisons, or scores as your own product, removing attribution, or using this site's content to make automated adverse decisions about any person or business.
 
-**Ownership.** The underlying government data is public domain. The presentation, calculations, and written content of this site belong to its operator and may not be reproduced beyond the attribution use described above without permission.
+**Ownership.** The underlying data belongs to its public sources and is used under their terms. The presentation, calculations, and written content of this site belong to its operator and may not be reproduced beyond the attribution use described above without permission.
 
 **No warranty.** This site and its data are provided "as is," without warranties of any kind, express or implied, including accuracy, completeness, or fitness for a particular purpose.
 
