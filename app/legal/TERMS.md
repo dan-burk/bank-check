@@ -4,7 +4,7 @@ _Last updated: July 8, 2026_
 
 By using this site you agree to these terms.
 
-**What this is.** This site is a free informational resource that presents public FDIC bank data in an easier-to-read format. See the Disclaimer for data limitations and the absence of professional advice.
+**What this is.** This site is a free informational resource that presents public bank data in an easier-to-read format. See the Disclaimer for data limitations and the absence of professional advice.
 
 **Permitted use.** You may browse this site, share links to it, and cite its pages with attribution (a link back to the source page).
 
