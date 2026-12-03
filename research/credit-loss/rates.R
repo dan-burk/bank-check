@@ -84,7 +84,8 @@ cl_rates <- function(ct, sum_fn, p) {
   L_long <- ratio(S("lf", p$H), S("ls", p$H) + r * S("lp", p$H))
   L_rec  <- ratio(S("lf", p$H, p$K), S("ls", p$H, p$K) + r * S("lp", p$H, p$K))
   L <- pmin(pmax(blend(L_rec, L_long, p$w), 0), p$L_MAX)
-  data.frame(r = r, L = L, n = S("lc", p$H), el = L * (ct$s + r * ct$p3))
+  base <- ct$s + r * ct$p3
+  data.frame(r = r, L = L, n = S("lc", p$H), base = base, el = L * base)
 }
 
 # Expected loss per bank-quarter under each model. Returns one data frame

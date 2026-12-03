@@ -5,6 +5,9 @@ wired into a mart, the score or the app. The prototype in
 `research/credit-loss/score.R` exists only to test the estimates. Second
 pass (same day): every result by rate and credit regime, with sample
 sizes, plus three tested and rejected fixes for the lag ("By regime").
+Third pass (2026-12-02): Daniel settled the model (own rates by class) and
+the horizon (H = 4). The loss-rate cap and the thin-history rule were
+tested by regime ("Loss cap and thin history, Dec 2").
 
 ## Why
 
@@ -100,6 +103,15 @@ smaller than the count, and the error figures carry no confidence range
    - This shows only in that last report, about 2 weeks before failure.
      Through Q2, UFB reported $16M of nonaccrual against an $82M allowance,
      and no method built on reported past-due loans could have seen it.
+
+8. **Loss cap (Dec 2, H = 4).** A per-class cap at the industry's
+   90th-percentile yearly loss rate (out of sample) beats the flat L <= 1
+   on per-bank error in every regime (pooled 32.6 → 30.1 bp). Dollar bias
+   improves pooled (-7% → +1%) and in 2022 on (-33% → -16%) but worsens in
+   2007-10, 2011-19 and COVID. No cap doubles the error. With cap B,
+   imputing industry rates for thin histories is worse (2007-25: 70.7 vs
+   66.2 bp); without a sensible cap it helps. The cost: single-bank
+   blowups such as UFB are capped hard.
 
 ## Data
 
@@ -210,10 +222,13 @@ The same function gives the out-of-sample test and today's number
    when a bank's recent history explodes (UFB). Tested against L <= 2:
    per-bank error +16%, dollar bias -25% becomes +6%, pooled over
    2003-2024. By regime the L <= 1 bias runs from -7% to -63% (open
-   question 2).
-4. **Horizon 8 quarters**, about how long problem loans take to resolve.
-   4 quarters is more accurate (33 vs 69 bp) and unbiased in dollars
-   (-7%), but it leaves out losses that come in year 2.
+   question 2). Dec 2: a per-class cap from industry history beats it in
+   every regime at H = 4 ("Loss cap and thin history, Dec 2").
+4. **Horizon: 4 quarters from 2026-12-02** (Daniel, open question 3). The
+   sections before "Loss cap and thin history" used 8 quarters, about how
+   long problem loans take to resolve. 4 quarters is more accurate (33 vs
+   69 bp) and unbiased in dollars (-7%), but it leaves out losses that come
+   in year 2.
 5. **Trend weight w = 0.5.** Error is flat in w (69.7 / 69.0 / 68.9 bp
    for w = 0 / 0.5 / 1). Rank correlation rises with w (0.50 / 0.53 /
    0.55). The middle is the least surprising choice.
@@ -524,6 +539,232 @@ What the backtest supports:
 - **Look-ahead from restatements.** The API serves amended figures (spec
   trap 10), here as in the main backtest.
 
+## Loss cap and thin history, Dec 2 (`caps_study.R`, `caps.R`, `caps.txt`)
+
+Daniel's ask (2026-12-02): drop the arbitrary L <= 1 if history supports
+something better, stay "as close to historical as possible so we can
+defend it", and for thin histories test the industry average as the
+prediction. Settings: own rates by class with 30-89, w = 0.5, **H = 4**
+(H = 8 once, at the end). The same bank-quarters for every variant
+(loans >= $5M, as-of 2003 on). Runtime 177 s (H = 4: 123 s including a
+regression rerun; H = 8: 40 s).
+
+### What was tested, each rate written out
+
+Per class c, bank b, as-of quarter T (rates.R and caps.R):
+
+```
+own rate        L_b,c(T) = max(0, 0.5 x L_last8 + 0.5 x L_all)    the bank's own (as before)
+industry rate   L_ind,c(T) = the same, all banks summed                    (as before)
+yearly industry L_c,y = sum F_H(t) / sum [S(t) + r_y x P3(t)],  t in year y, all banks;
+                r_y = sum N(t+1) / sum P3(t) over the same quarters      (as calibrate.R)
+                known at T once qi(last quarter of y with an outcome) + H <= qi(T)
+cap A           1                                                          (until now)
+cap B           CAP_c(T) = 90th percentile (R type 7) of the L_c,y known at T;
+                1 while fewer than 3 years are known
+cap C           none (infinity)
+EL_c            min(L, cap) x [S_c(T) + r x P3_c(T)]     the cap applies to own and industry rates alike
+thin rule "own"       the bank's own rate whenever it has any history     (until now)
+thin rule "industry"  the industry class rate when n_b,c < 20
+                      (n = the bank's quarters with this class's problem loans and a known outcome)
+```
+
+The yearly rates reproduce `industry_rate_ranges.csv` (H = 8, 2001-2024
+p90: consumer 4.08, C&I 1.64, other 1.15, 1-4 family 0.95). Cap B at a few
+dates (H = 4):
+
+| Class | 2006 Q4 | 2010 Q4 | 2019 Q4 | 2025 Q4 | H = 8, 2025 Q4 |
+|---|---|---|---|---|---|
+| Construction | 0.12 | 0.51 | 0.39 | 0.32 | 0.97 |
+| Multifamily | 0.09 | 0.35 | 0.29 | 0.26 | 0.77 |
+| Nonfarm CRE | 0.12 | 0.31 | 0.24 | 0.25 | 0.64 |
+| 1-4 family | 0.15 | 0.46 | 0.34 | 0.27 | 1.01 |
+| Farmland | 0.05 | 0.16 | 0.13 | 0.11 | 0.30 |
+| C&I | 0.56 | 0.97 | 0.74 | 0.61 | 1.71 |
+| Consumer | 1.51 | 1.77 | 1.65 | 1.70 | 4.11 |
+| Other | 0.38 | 0.55 | 0.51 | 0.53 | 1.15 |
+
+So cap B is **tighter than 1 for real estate** (0.05-0.5 at H = 4) and
+**looser for consumer** (1.5-1.8). Daniel's "cards are typically 1.3 or
+1.5" matches the consumer class over 4 quarters (yearly median 1.46); over
+8 quarters it is 3.2. The class is cards, auto and other consumer
+together, since card-only fields were not pulled. How often the cap binds
+on a bank's own rate (H = 4, `caps_binds.csv`): cap 1 cuts 35% of
+consumer, 16% of "other" and 11% of C&I bank-quarters, and at most 4% of
+any real-estate class. Cap B cuts 9-25% in every class. Without a cap,
+the 99th percentile of own rates is 4-13 for C&I, consumer and other.
+
+### By regime, H = 4
+
+Each cell: dollar bias / per-bank MAE (bp of loans) / rank correlation.
+"Thin" = bank-quarters whose all-loans history is n < 20 (the z < 1
+flag). Cap letter + thin rule: "own" = current rule, "ind" = industry
+imputed when the class has n < 20.
+
+**Calm 2003-06.** All: 9,390 banks, 135,012 bank-quarters, actual 55 bp.
+Thin: 9,389 banks, 128,268 (n counts only quarters since 2001, when 30-89
+starts, so here nearly every bank is "thin").
+
+| Variant | All banks | Thin history |
+|---|---|---|
+| A own (now) | -13% / 22.8 / 0.54 | -11% / 22.7 / 0.54 |
+| B own | **-6% / 21.8 / 0.55** | -4% / 21.7 / 0.55 |
+| C own | +126% / 45.7 / 0.54 | +36% / 43.5 / 0.54 |
+| A ind | -12% / 32.5 / 0.47 | -9% / 32.9 / 0.48 |
+| B ind | 0% / 34.7 / 0.47 | +3% / 35.2 / 0.48 |
+| C ind | +12% / 37.6 / 0.47 | +14% / 38.3 / 0.48 |
+
+**Stress 2007-10.** All: 8,485 banks, 124,182 bank-quarters, actual 199 bp.
+Thin: 1,564 banks, 15,905.
+
+| Variant | All banks | Thin history |
+|---|---|---|
+| A own (now) | -13% / 59.2 / 0.63 | -12% / 86.3 / 0.65 |
+| B own | **-17% / 54.6 / 0.63** | -29% / 75.2 / 0.64 |
+| C own | +95% / 134.1 / 0.63 | +44% / 205.0 / 0.64 |
+| A ind | -14% / 56.3 / 0.64 | -28% / 78.2 / 0.65 |
+| B ind | -16% / 55.0 / 0.64 | -22% / 78.0 / 0.64 |
+| C ind | +2% / 60.2 / 0.64 | -20% / 78.3 / 0.64 |
+
+**2011-19.** All: 7,265 banks, 215,875 bank-quarters, actual 62 bp. Thin:
+759 banks, 8,864.
+
+| Variant | All banks | Thin history |
+|---|---|---|
+| A own (now) | +12% / 30.7 / 0.55 | +79% / 56.1 / 0.58 |
+| B own | **+29% / 28.0 / 0.56** | +59% / 46.1 / 0.58 |
+| C own | +43% / 48.1 / 0.55 | +169% / 125.3 / 0.57 |
+| A ind | +12% / 30.2 / 0.55 | +164% / 51.6 / 0.58 |
+| B ind | +30% / 28.8 / 0.56 | +172% / 53.6 / 0.58 |
+| C ind | +40% / 34.6 / 0.55 | +172% / 53.6 / 0.58 |
+
+**COVID 2020-21.** All: 4,936 banks, 38,161 bank-quarters, actual 30 bp.
+Thin: 68 banks, 438 (too few to read).
+
+| Variant | All banks | Thin history |
+|---|---|---|
+| A own (now) | +21% / 17.2 / 0.37 | -25% / 140.1 / 0.27 |
+| B own | **+49% / 16.4 / 0.37** | -30% / 138.2 / 0.28 |
+| C own | +61% / 22.2 / 0.37 | +96% / 241.5 / 0.28 |
+| A ind | +21% / 17.3 / 0.37 | -9% / 142.3 / 0.27 |
+| B ind | +49% / 16.7 / 0.37 | -4% / 141.4 / 0.28 |
+| C ind | +59% / 20.5 / 0.37 | -4% / 141.4 / 0.28 |
+
+**2022 on (as-of 2022-25).** All: 4,638 banks, 66,102 bank-quarters,
+actual 59 bp. Thin: 85 banks, 1,018 (too few to read).
+
+| Variant | All banks | Thin history |
+|---|---|---|
+| A own (now) | -33% / 17.7 / 0.49 | -63% / 73.2 / 0.51 |
+| B own | **-16% / 15.9 / 0.50** | -62% / 71.5 / 0.50 |
+| C own | 0% / 60.8 / 0.50 | +54% / 82.8 / 0.51 |
+| A ind | -33% / 17.7 / 0.49 | -69% / 76.4 / 0.52 |
+| B ind | -16% / 16.2 / 0.50 | -64% / 75.9 / 0.52 |
+| C ind | -1% / 59.3 / 0.50 | -64% / 75.9 / 0.52 |
+
+**Pooled 2003-25.** All: 9,862 banks, 579,332 bank-quarters, actual 77 bp.
+Thin: 9,834 banks, 154,493.
+
+| Variant | All banks | Thin history |
+|---|---|---|
+| A own (now) | -7% / 32.6 / 0.57 | -10% / 31.8 / 0.55 |
+| B own | **+1% / 30.1 / 0.58** | -8% / 29.2 / 0.56 |
+| C own | +63% / 65.7 / 0.57 | +40% / 65.6 / 0.55 |
+| A ind | -8% / 34.1 / 0.57 | -10% / 39.3 / 0.50 |
+| B ind | +3% / 33.6 / 0.57 | 0% / 41.2 / 0.50 |
+| C ind | +16% / 42.7 / 0.57 | +10% / 43.8 / 0.50 |
+
+**H = 8 once, for comparison** (own rates, all banks; same cell format):
+
+| Regime (bank-quarters) | A (now) | B | C |
+|---|---|---|---|
+| Calm 2003-06 (129,950) | -50% / 48.8 / 0.50 | -40% / 47.9 / 0.50 | +63% / 180.6 / 0.49 |
+| Stress 2007-10 (119,272) | -31% / 126.7 / 0.54 | +1% / 141.3 / 0.53 | +98% / 525.8 / 0.53 |
+| 2011-19 (206,720) | +8% / 61.3 / 0.54 | +64% / 68.9 / 0.55 | +94% / 181.1 / 0.54 |
+| COVID 2020-21 (36,940) | -24% / 36.3 / 0.37 | +46% / 37.0 / 0.40 | +83% / 53.6 / 0.39 |
+| 2022-24 (47,761) | -63% / 38.5 / 0.48 | -26% / 34.5 / 0.50 | +64% / 493.5 / 0.50 |
+| Pooled (540,643) | -25% / 69.0 / 0.53 | +15% / 74.6 / 0.53 | +87% / 275.9 / 0.54 |
+
+### What it shows
+
+- **What the cap protects against (C).** Without a cap the error doubles
+  or worse in every regime (pooled 32.6 → 65.7 bp; 2022 on 17.7 → 60.8),
+  and dollars run 43-126% high outside 2022 on. A few bank-class rates
+  built on tiny denominators reach 4-13. A cap is needed. The value 1 was
+  not derived from anything.
+- **Cap B at H = 4 has the lowest per-bank error in all five regimes**
+  (by 0.8-4.6 bp) and the same or slightly better ranking. Dollar bias
+  improves where the model under-predicts (2003-06 -13% → -6%; 2022 on
+  -33% → -16%; pooled -7% → +1%). It gets worse where the model already
+  over-predicts (2011-19 +12% → +29%, COVID +21% → +49%) and in stress
+  (-13% → -17%).
+- **At H = 8 cap B is not better**: it wins only in 2003-06 and 2022-24,
+  and is worse pooled (69.0 → 74.6 bp). With H = 4 the default, that is
+  a note, not a reason.
+- **Whether industry imputation helps thin histories depends on the cap.**
+  - With cap B, the bank's own rate wins in every regime. Pooled over
+    thin histories it is 29.2 bp against 41.2, with rank correlation 0.56
+    against 0.50. But 2003-06 makes up 128,268 of the 154,493 pooled
+    rows. Over 2007-25 alone (26,225 thin bank-quarters) the gap is
+    smaller: 66.2 vs 70.7 bp.
+  - With cap A, imputation wins in 2007-10 (78.2 vs 86.3) and 2011-19
+    (51.6 vs 56.1). Over 2007-25 it is 70.2 vs 76.5 bp.
+  - With no cap (C), imputation wins in every regime (2007-25: 70.9 vs
+    173.9). Imputation then works as a cap on wild short-history rates.
+  - So imputation stands in for a sensible cap. Once cap B is in place
+    it no longer helps, and the bank's own rate, B-capped, is the lowest
+    of all six variants on thin histories (66.2 bp over 2007-25). This
+    agrees with the blend test (assumption 6).
+
+### Recommendation
+
+Replace L <= 1 with cap B: each class's industry 90th-percentile yearly
+loss rate, from years known at the forecast date, at H = 4. It is the
+historical rule Daniel asked for, and it has the lowest per-bank error in
+every regime (pooled 32.6 → 30.1 bp; dollar bias -7% → +1% pooled and -33%
+→ -16% today, but worse in 2007-10, 2011-19 and COVID). Keep some cap: none
+doubles the error. With cap B, keep the bank's own rate for thin histories
+and only flag them (z < 1): imputing the industry class average is worse
+there (2007-25: 70.7 vs 66.2 bp), though it would help under cap A or no
+cap. Because cap B cuts real-estate rates hard,
+pair it with the allowance-coverage line (open question 10) so that a UFB
+does not rely on the expected loss alone.
+
+### Caveats, both ways
+
+- **Against B, single-bank blowups.** Cap B binds a bank to the industry's
+  worst-decile year, and one bank can be worse than that. UFB at 2026 Q3
+  holds $2,143M of serious multifamily loans: under cap B (multifamily
+  0.257 at H = 4) its EL is at most $551M (credit hidden loss about $545M
+  after its $6M allowance), against $2.14B under cap 1 and $2.22B of
+  actual unshown loss. Equity after rate and credit hidden losses is still
+  negative ($390M - $173M - $545M), so UFB would still
+  be flagged, but its loss would be about three-quarters understated. (This
+  is arithmetic on the cap, not a rerun of `score.R`.)
+- **Against B, over-prediction in calm years.** +29% in 2011-19 and +49% in
+  COVID over 4 quarters. That is conservative, but it would mean more
+  false flags in the failure backtest, which was not rerun for cap B.
+- **For B, early years understate its tightness, if anything.** Until 3
+  years are known (2003-04 at H = 4) it falls back to 1. Its 2006 caps
+  come from calm years only (real estate about 0.1), the tightest it ever
+  was, right before the GFC, and it still had the lower stress error.
+- **For imputation.** "Own beats industry on thin histories" holds only
+  under cap B. Under cap A (2007-10, 2011-19) and with no cap (every
+  regime), imputation wins. If cap B is rejected, imputation should be
+  reconsidered. The B-own vs B-industry gap over 2007-25 (4.5 bp) rests on
+  26,225 thin bank-quarters, about 2,000 banks.
+- **Regime edges differ from "By regime"** (2007-10 and 2011-19 here,
+  as Daniel set them for this test; 2007-11 and 2012-19 there). The A rows
+  are therefore not exactly the earlier tables' numbers, except 2003-06
+  and 2022 on.
+- **Noise.** Windows overlap, so no confidence ranges. Gaps of 1-2 bp
+  (B own vs B ind in 2011-19 and COVID) are ties.
+- **Thin-history samples are tiny after 2010**: 759 banks (2011-19), 68
+  (COVID), 85 (2022 on). In 2003-06 "thin" is nearly every bank, because
+  n counts only quarters since 2001.
+- **"Consumer" is not cards.** The 1.5-1.7 matches Daniel's card figure,
+  but the class also holds auto and other consumer loans.
+
 ## Prototype score and backtest (`score.txt`)
 
 `adjusted equity = (EQTOT - rate hidden loss - credit hidden loss) / assets`,
@@ -623,19 +864,26 @@ combined list is UFB, then the same rate-driven names as today.
 
 ## Open questions for Daniel
 
-1. **Model choice.** The data favour the bank's own rates by class. The
-   blend toward industry ties overall and loses on thin histories. Keep
-   z < 1 only as a "thin history" flag, as proposed? Or keep your blend
-   rule anyway, since it is the more familiar design and costs only 2 bp
-   overall?
-2. **The loss-rate cap.** L <= 1 is conservative: the dollar bias runs
-   from -7% (2012-19) to -63% (2022-24), and cards are under-counted.
-   L <= 2 was tested only pooled (dollars about right, 16% noisier per
-   bank, overshoots in calm years). A cap per class (consumer and C&I
-   above 1, real estate at 1) is a one-line option, not tested yet. Test
-   both by regime before deciding.
-3. **Horizon.** 8 quarters (now) or 4? H = 4 is closer in every regime
-   (2022-25: -33% vs -63% for H = 8) but leaves out year-2 losses.
+1. **Model choice. Decided (Daniel, 2026-12-02: "go with it").** The
+   bank's own rates by class; z < 1 only flags a thin history, and nothing
+   is blended. (The question was: keep z < 1 only as a flag, or keep the
+   blend, which ties overall and loses on thin histories?) Imputing the
+   industry rate for thin histories was then tested ("Loss cap and thin
+   history, Dec 2").
+2. **The loss-rate cap. Tested Dec 2 ("Loss cap and thin history, Dec
+   2"); your call.** Daniel: the flat L <= 1 had no basis. Proposed: each
+   class's industry 90th-percentile yearly loss rate, from years known at
+   the date (H = 4: real estate 0.1-0.5, C&I about 0.6-1.0, consumer
+   1.5-1.8). It has the lowest error in every regime (pooled 32.6 → 30.1
+   bp, today's bias -33% → -16%). The cost: UFB-type blowups are capped
+   hard (UFB's EL ≤ $0.55B, not $2.14B), and dollar bias gets worse in
+   2007-10, 2011-19 and COVID. Accept it, together with the
+   allowance-coverage line (question 10)?
+3. **Horizon. Decided (Daniel, 2026-12-02: "go with it"): H = 4 is the
+   default.** H = 4 is closer in every regime (2022-25: -33% vs -63% for
+   H = 8) but leaves out year-2 losses. The earlier sections report H = 8
+   as run at the time. `CL_PARAMS` in `rates.R` still says H = 8 so that
+   their scripts reproduce, and every new test passes H explicitly.
 4. **The lag.** Three simple fixes were tested and none kept ("By
    regime"). A straight-line trend on the bank's serious loans would add
    nothing at a turning point either, because the losses come from loans
@@ -684,6 +932,9 @@ combined list is UFB, then the same rate-driven names as today.
   labels, AUC).
 - `calibrate.R`, `oos.R`, `score.R`, `regimes.R`, `chart.R`, with their
   `*.txt` summaries and PNGs. Full tables are in `out/` (gitignored).
+- `caps.R` (cap and thin-history formulas), `caps_study.R` (→ `caps.txt`,
+  `out/caps_*.csv`), and `test_caps.R` (offline tests:
+  `Rscript research/credit-loss/test_caps.R`).
 
-Order: pull, calibrate, oos, score, regimes, chart (about 2, 7, 1, 3 and
-1 minutes).
+Order: pull, calibrate, oos, score, regimes, caps_study, chart (about 2, 7,
+1, 3, 3 and 1 minutes).
