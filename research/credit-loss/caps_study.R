@@ -61,10 +61,14 @@ run_H <- function(H) {
                              own_L_p99 = unname(quantile(bc$L[has], 0.99)))
     rm(ct, bc, ic); gc()
   }
-  # Regression: cap A with the current thin rule must be the existing model
+  # Regression: cl_models must give cap A (CAP = "flat") and cap B (the
+  # default since Dec 2) exactly, with the current thin rule
   if (H == 4L) {
-    old <- cl_models(d, modifyList(CL_PARAMS, list(H = H)))$bank_cls
-    stopifnot(isTRUE(all.equal(old, out$A_flat1.own)))
+    flat <- cl_models(d, modifyList(CL_PARAMS, list(H = H, CAP = "flat")))$bank_cls
+    stopifnot(isTRUE(all.equal(flat, out$A_flat1.own)))
+    rm(flat); gc()
+    p90 <- cl_models(d, modifyList(CL_PARAMS, list(H = H, CAP = "p90")))$bank_cls
+    stopifnot(isTRUE(all.equal(p90, out$B_p90.own)))
   }
   list(m = out[ev, ], caps = do.call(rbind, caps), binds = do.call(rbind, binds))
 }

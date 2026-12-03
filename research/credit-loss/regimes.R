@@ -56,7 +56,10 @@ rm(f)
 # ---- 2. Models, out of sample --------------------------------------------------
 MODELS <- names(CL_MODELS)
 KEEP <- c("CERT", "RISDATE", "ln", "s", "p3", "actual", "z", MODELS)
-run <- function(p) { m <- cl_models(d, modifyList(CL_PARAMS, p)); m <- m[KEEP]; gc(); m }
+# Pinned to the settings of this study (Nov 28: H = 8, flat cap L <= 1), not
+# the Dec 2 defaults, so regimes.txt stays reproducible.
+REG_PARAMS <- modifyList(CL_PARAMS, list(H = 8L, CAP = "flat"))
+run <- function(p) { m <- cl_models(d, modifyList(REG_PARAMS, p)); m <- m[KEEP]; gc(); m }
 full8  <- run(list())                            # with 30-89, H = 8 (the chosen settings)
 sonly8 <- run(list(p3 = FALSE))                  # serious-only, H = 8
 full4  <- run(list(H = 4L))                      # with 30-89, H = 4: two more years of 2022+ outcomes

@@ -3,7 +3,7 @@
 # outcomes known at T (rates.R), and we compare with what happened.
 # Same banks and quarters for every model. Run after calibrate.R:
 #   Rscript research/credit-loss/oos.R
-# Writes oos.txt here, out/oos_*.csv and out/el_H8.rds (score.R).
+# Writes oos.txt here, out/oos_*.csv and out/el_default.rds (score.R).
 
 source("research/credit-loss/load.R")
 source("research/credit-loss/rates.R")
@@ -18,9 +18,12 @@ PERIODS <- list(`all 2003-2024` = c(EVAL_FROM, 2100),
                 `calm 2011-2019` = c(2011, 2019), `2020-2024` = c(2020, 2024))
 MODELS <- names(CL_MODELS)
 # Settings tested: horizon, trend weight (0 = long-run average only,
-# 1 = last K quarters only), cap on the loss rate
-GRID <- expand.grid(H = c(4L, 8L), w = c(0, 0.5, 1), L_MAX = c(1, 2))
-DEFAULT <- with(CL_PARAMS, GRID$H == H & GRID$w == w & GRID$L_MAX == L_MAX)
+# 1 = last K quarters only), cap on the loss rate (p90 = cap B per class,
+# the default; flat = L <= 1)
+GRID <- expand.grid(H = c(4L, 8L), w = c(0, 0.5, 1), CAP = c("p90", "flat"), stringsAsFactors = FALSE)
+is_default <- function(g) with(CL_PARAMS, g$H == H & g$w == w & g$CAP == CAP)
+DEFAULT <- is_default(GRID)
+stopifnot(sum(DEFAULT) == 1)
 
 # Error metrics for one set of rows. bp = basis points of the bank's loans.
 metrics <- function(m, k, model) {
@@ -52,8 +55,7 @@ run <- function(g) {
   }))
   agg <- aggregate(m[m$eval, c("actual", MODELS, "ln")], list(RISDATE = m$RISDATE[m$eval]), sum)
   # the full frame (1.7M rows) only for the default settings: 12 of them do not fit in memory
-  if (with(CL_PARAMS, g$H == H && g$w == w && g$L_MAX == L_MAX))
-    saveRDS(m, file.path(DIR, "out", "el_H8.rds"))   # for score.R
+  if (is_default(g)) saveRDS(m, file.path(DIR, "out", "el_default.rds"))   # for score.R
   list(per = per, yr = yr, agg = cbind(g, agg, row.names = NULL), n_eval = sum(m$eval),
        eval_range = range(m$RISDATE[m$eval]))
 }
@@ -70,31 +72,33 @@ ev <- res[[which(DEFAULT)]]
 
 # Wins: in how many as-of years each model had the lowest MAE, and how often
 # it beat Daniel's structure (blend_tot), at each setting
-wins <- do.call(rbind, lapply(split(yrs, list(yrs$H, yrs$w, yrs$L_MAX)), function(y) {
+wins <- do.call(rbind, lapply(split(yrs, list(yrs$H, yrs$w, yrs$CAP)), function(y) {
   mm <- as.matrix(y[MODELS])
-  data.frame(y[1, c("H", "w", "L_MAX")], model = MODELS, years = nrow(y),
+  data.frame(y[1, c("H", "w", "CAP")], model = MODELS, years = nrow(y),
              best_in_years = tabulate(apply(mm, 1, which.min), length(MODELS)),
              beats_blend_tot_in_years = colSums(mm < mm[, "blend_tot"]), row.names = NULL)
 }))
 write.csv(wins, file.path(DIR, "out", "oos_wins.csv"), row.names = FALSE)
 
 r3 <- function(x) { for (v in names(x)) if (is.double(x[[v]])) x[[v]] <- round(x[[v]], 3); x }
-sel <- function(H, w, L) per[per$H == H & per$w == w & per$L_MAX == L, -(1:3)]
-allp <- per[per$period == "all 2003-2024", c("H", "w", "L_MAX", "model", "agg_bias", "mae_bp", "rank_corr")]
-txt <- c(sprintf("Out-of-sample test, as-of quarters %d..%d, banks with >= $%dK of loans and every model defined: %d bank-quarters (H = 8). %d settings, %.0f s.",
-                 ev$eval_range[1], ev$eval_range[2], MIN_LN, ev$n_eval, nrow(GRID),
+sel <- function(H, w, cap) per[per$H == H & per$w == w & per$CAP == cap, -(1:3)]
+allp <- per[per$period == "all 2003-2024", c("H", "w", "CAP", "model", "agg_bias", "mae_bp", "rank_corr")]
+Hd <- CL_PARAMS$H
+wd <- wins[wins$H == Hd, ]
+txt <- c(sprintf("Out-of-sample test, as-of quarters %d..%d, banks with >= $%dK of loans and every model defined: %d bank-quarters (H = %d). %d settings, %.0f s.",
+                 ev$eval_range[1], ev$eval_range[2], MIN_LN, ev$n_eval, Hd, nrow(GRID),
                  as.numeric(difftime(Sys.time(), t0, units = "secs"))),
   "agg_bias = sum(predicted) / sum(actual) - 1 (dollar-weighted). mean_bias_bp, mae_bp, median_ae_bp: (predicted - actual) / loans,",
   "in basis points, each bank-quarter equal. rank_corr: Spearman, predicted vs actual loss rate across banks.",
+  "CAP: p90 = per class, the class's industry p90 of yearly loss rates known at the date (1 if < 3 years); flat = L <= 1.",
   "Models:", paste0("  ", MODELS, ": ", CL_MODELS),
-  "", "BY PERIOD, default settings (H = 8 quarters, w = 0.5, L_MAX = 1):",
-  capture.output(print(r3(sel(8, 0.5, 1)), row.names = FALSE)),
-  "", "BY PERIOD, H = 4, w = 0.5, L_MAX = 1:", capture.output(print(r3(sel(4, 0.5, 1)), row.names = FALSE)),
-  "", "BY PERIOD, H = 8, w = 0.5, L_MAX = 2:", capture.output(print(r3(sel(8, 0.5, 2)), row.names = FALSE)),
+  "", sprintf("BY PERIOD, default settings (H = %d quarters, w = %.1f, CAP = %s):", Hd, CL_PARAMS$w, CL_PARAMS$CAP),
+  capture.output(print(r3(sel(Hd, CL_PARAMS$w, CL_PARAMS$CAP)), row.names = FALSE)),
+  "", "BY PERIOD, H = 4, w = 0.5, CAP = flat (cap until Dec 2):", capture.output(print(r3(sel(4, 0.5, "flat")), row.names = FALSE)),
+  "", "BY PERIOD, H = 8, w = 0.5, CAP = flat (default until Dec 2):", capture.output(print(r3(sel(8, 0.5, "flat")), row.names = FALSE)),
   "", "ALL SETTINGS, all years:",
-  capture.output(print(r3(allp[order(allp$H, allp$model, allp$L_MAX, allp$w), ]), row.names = FALSE)),
-  "", "YEAR-BY-YEAR WINS at H = 8 (lowest MAE in an as-of year; years beating blend_tot):",
-  capture.output(print(wins[wins$H == 8, ][order(wins$L_MAX[wins$H == 8], wins$w[wins$H == 8],
-                                                 -wins$best_in_years[wins$H == 8]), ], row.names = FALSE)))
+  capture.output(print(r3(allp[order(allp$H, allp$model, allp$CAP, allp$w), ]), row.names = FALSE)),
+  "", sprintf("YEAR-BY-YEAR WINS at H = %d (lowest MAE in an as-of year; years beating blend_tot):", Hd),
+  capture.output(print(wd[order(wd$CAP, wd$w, -wd$best_in_years), ], row.names = FALSE)))
 writeLines(txt, file.path(DIR, "oos.txt"))
 cat(txt, sep = "\n")

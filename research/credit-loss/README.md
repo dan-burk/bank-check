@@ -18,11 +18,13 @@ Rscript research/credit-loss/score.R             # prototype score, UFB, backtes
 Rscript research/credit-loss/regimes.R           # everything by rate/credit regime -> regimes.txt
 Rscript research/credit-loss/caps_study.R        # loss-rate cap and thin history -> caps.txt
 Rscript research/credit-loss/chart.R             # the PNGs
-Rscript research/credit-loss/test_caps.R         # offline tests of caps.R
+Rscript research/credit-loss/test_caps.R         # offline tests of the cap and the defaults
 ```
 
-`rates.R` holds every formula, `caps.R` the cap and thin-history rules,
-and `load.R` builds the bank-quarter panel.
+`rates.R` holds every formula and the defaults (`CL_PARAMS`: own rates by
+class, H = 4, cap B = each class's industry p90 loss rate; Daniel, Dec 2).
+`caps.R` holds the variants the cap study compares, and `load.R` builds
+the bank-quarter panel.
 Full tables go to `out/` (gitignored).
 
 Charts:

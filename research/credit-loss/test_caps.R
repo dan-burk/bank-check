@@ -52,4 +52,33 @@ expect(near(cl_el_variant(own, ind, cap = Inf, thin = "own"), c(30, 5, 20, 8, 0)
 expect(near(cl_el_variant(own, ind, cap = 1, thin = "industry", n_full = 41), c(20, 20, 8, 8, 8)),
        "n_full sets where thin history starts; the industry rate is capped too")
 
+# ---- cl_models: the defaults (Daniel, Dec 2: cap B, H = 4) ---------------------
+# 120 banks x 24 quarters (2001-2006), one class "a" (= the total). Every
+# quarter: S 10, P3 10, charge-offs 5, so r = 0.5, base = 15, L = 20 / 15.
+# Bank 1 charges off 15: r = 1 (capped), base 20, L = 60 / 20 = 3.
+# Industry each year: r = 610 / 1200, L = 2440 / (1200 + 610) = 1.348066,
+# so the p90 cap is 2440 / 1810 once 3 years are known. With H = 4 year y
+# (outcomes to qi 20) is known at qi 8, 12, 16, 20, 24: the cap is in force
+# from qi 16, the flat 1 before.
+nb <- 120L; nq <- 24L
+fx <- data.frame(CERT = rep(seq_len(nb), each = nq), qi = rep(seq_len(nq), nb))
+fx$RISDATE <- (2001L + (fx$qi - 1L) %/% 4L) * 10000L + c(331L, 630L, 930L, 1231L)[(fx$qi - 1L) %% 4L + 1L]
+for (c in c("tot", "a")) {
+  fx[[paste0("s_", c)]] <- 10; fx[[paste0("p3_", c)]] <- 10
+  fx[[paste0("nco_", c)]] <- ifelse(fx$CERT == 1L, 15, 5); fx[[paste0("ln_", c)]] <- 1000
+}
+fx$na_tot <- 10
+el_at <- function(m, cert, q) m$bank_cls[m$CERT == cert & m$qi == q]
+cap <- 2440 / 1810
+m0 <- cl_models(fx, classes = "a")
+expect(near(el_at(m0, 1L, 24L), cap * 20) && near(el_at(m0, 1L, 16L), cap * 20),
+       "default: bank 1's own rate 3 is capped at the class's industry p90 (H = 4: in force from qi 16)")
+expect(near(el_at(m0, 1L, 12L), 20), "default: under 3 known years the cap falls back to 1")
+expect(near(el_at(m0, 2L, 24L), 15 * 20 / 15) && near(el_at(m0, 2L, 12L), 15),
+       "default: an own rate under the cap is the bank's own (thin history is not replaced)")
+m8 <- cl_models(fx, modifyList(CL_PARAMS, list(H = 8L)), classes = "a")
+expect(near(el_at(m8, 1L, 16L), 20), "H = 8: at qi 16 only 2 years are known, so the fallback 1")
+mf <- cl_models(fx, modifyList(CL_PARAMS, list(CAP = "flat")), classes = "a")
+expect(near(el_at(mf, 1L, 24L), 20), "CAP = \"flat\": the old flat cap L <= 1")
+
 if (n_fail) stop(n_fail, " test(s) failed") else cat("all passed\n")

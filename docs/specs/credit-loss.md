@@ -1,13 +1,20 @@
 # Spec: credit losses the reports do not show yet (research study)
 
-Status: research and design only (Daniel, 2026-11-28). Nothing here is
+Status: research and design only; model, horizon and cap decided (Daniel,
+2026-12-02), prototype defaults set and rerun 2026-12-03. Started
+2026-11-28. Nothing here is
 wired into a mart, the score or the app. The prototype in
 `research/credit-loss/score.R` exists only to test the estimates. Second
 pass (same day): every result by rate and credit regime, with sample
 sizes, plus three tested and rejected fixes for the lag ("By regime").
 Third pass (2026-12-02): Daniel settled the model (own rates by class) and
 the horizon (H = 4). The loss-rate cap and the thin-history rule were
-tested by regime ("Loss cap and thin history, Dec 2").
+tested by regime ("Loss cap and thin history, Dec 2"). Daniel then
+approved cap B (Dec 2), and the prototype now defaults to it: own rates by
+class, H = 4, cap B, thin history flagged only (`CL_PARAMS` in `rates.R`).
+`oos.R` and `score.R` were rerun on those defaults (Dec 3; "Defaults
+rerun, Dec 3"). Sections before "Loss cap" still report the settings of
+their time (H = 8, L <= 1); `regimes.R` pins those settings.
 
 ## Why
 
@@ -112,6 +119,10 @@ smaller than the count, and the error figures carry no confidence range
    imputing industry rates for thin histories is worse (2007-25: 70.7 vs
    66.2 bp); without a sensible cap it helps. The cost: single-bank
    blowups such as UFB are capped hard.
+9. **Defaults from Dec 2: own by class, H = 4, cap B** (Daniel approved).
+   Rerun at 2026 Q3: UFB expected credit loss $2,143.8M → $539.0M;
+   industry $87.0B → $78.0B; industry credit hidden loss $6.1B → $0.84B.
+   The figures in points 1-7 are from H = 8, L <= 1.
 
 ## Data
 
@@ -173,13 +184,14 @@ Every rate is a plain ratio of sums: no fitting, no regression. Per bank
 S        = 90+ days past due + nonaccrual            ("serious")
 P3       = 30-89 days past due
 NCO(t)   = net charge-offs in quarter t
-F_H(t)   = NCO(t+1) + ... + NCO(t+H)                 (H = 8)
+F_H(t)   = NCO(t+1) + ... + NCO(t+H)                 (H = 4 from Dec 2; 8 before)
 
 new serious   N(t+1) = max(0, S(t+1) - S(t) + NCO(t+1))
 roll rate     r = sum N(t+1) / sum P3(t)                    over quarters t <= T-1
 loss rate     L = sum F_H(t) / sum [S(t) + r x P3(t)]       over quarters t <= T-H
 trend         rate = w x (last K = 8 quarters) + (1 - w) x (all quarters),  w = 0.5
-caps          r in [0, 1];  L in [0, L_MAX],  L_MAX = 1
+caps          r in [0, 1];  L_c in [0, CAP_c(T)]: cap B, the class's industry p90 of
+              yearly loss rates known at T, 1 under 3 known years (Dec 2; before: L <= 1)
 expected loss EL(T) = sum over classes of  L_c x [S_c(T) + r_c x P3_c(T)]
 credit hidden loss  = max(0, EL - allowance)
 ```
@@ -223,7 +235,8 @@ The same function gives the out-of-sample test and today's number
    per-bank error +16%, dollar bias -25% becomes +6%, pooled over
    2003-2024. By regime the L <= 1 bias runs from -7% to -63% (open
    question 2). Dec 2: a per-class cap from industry history beats it in
-   every regime at H = 4 ("Loss cap and thin history, Dec 2").
+   every regime at H = 4 ("Loss cap and thin history, Dec 2"). Cap B is
+   the default from Dec 2 (Daniel); `CAP = "flat"` restores L <= 1.
 4. **Horizon: 4 quarters from 2026-12-02** (Daniel, open question 3). The
    sections before "Loss cap and thin history" used 8 quarters, about how
    long problem loans take to resolve. 4 quarters is more accurate (33 vs
@@ -308,6 +321,9 @@ What these show (charts: `class_chargeoffs.png`, `class_loss_rate.png`,
   0.23-0.61 and an r of 0.16-0.39. Which is why the bank's own rates win.
 
 ## Out-of-sample test, first pass (`oos.txt`, `oos_error.png`, `oos_industry.png`)
+
+Note: the figures here are the Nov 28 run (H = 8, L <= 1). `oos.txt` and
+the two PNGs now hold the Dec 3 defaults; see "Defaults rerun, Dec 3".
 
 First pass, pooled over 2003-2024 with ad hoc periods. "By regime" below
 replaces it for every conclusion. It is kept for the parameter tests
@@ -726,9 +742,7 @@ every regime (pooled 32.6 → 30.1 bp; dollar bias -7% → +1% pooled and -33%
 doubles the error. With cap B, keep the bank's own rate for thin histories
 and only flag them (z < 1): imputing the industry class average is worse
 there (2007-25: 70.7 vs 66.2 bp), though it would help under cap A or no
-cap. Because cap B cuts real-estate rates hard,
-pair it with the allowance-coverage line (open question 10) so that a UFB
-does not rely on the expected loss alone.
+cap. Approved by Daniel (Dec 2) and now the prototype's default.
 
 ### Caveats, both ways
 
@@ -739,11 +753,11 @@ does not rely on the expected loss alone.
   after its $6M allowance), against $2.14B under cap 1 and $2.22B of
   actual unshown loss. Equity after rate and credit hidden losses is still
   negative ($390M - $173M - $545M), so UFB would still
-  be flagged, but its loss would be about three-quarters understated. (This
-  is arithmetic on the cap, not a rerun of `score.R`.)
+  be flagged, but its loss would be about three-quarters understated. The
+  Dec 3 rerun of `score.R` confirms it: EL $539M, credit hidden $533M.
 - **Against B, over-prediction in calm years.** +29% in 2011-19 and +49% in
-  COVID over 4 quarters. That is conservative, but it would mean more
-  false flags in the failure backtest, which was not rerun for cap B.
+  COVID over 4 quarters. That is conservative. In the Dec 3 rerun of the
+  failure backtest, flags actually fell ("Defaults rerun, Dec 3").
 - **For B, early years understate its tightness, if anything.** Until 3
   years are known (2003-04 at H = 4) it falls back to 1. Its 2006 caps
   come from calm years only (real estate about 0.1), the tightest it ever
@@ -765,7 +779,48 @@ does not rely on the expected loss alone.
 - **"Consumer" is not cards.** The 1.5-1.7 matches Daniel's card figure,
   but the class also holds auto and other consumer loans.
 
+## Defaults rerun, Dec 3 (`oos.txt`, `score.txt`, `oos_*.png`, `ufb.png`)
+
+`oos.R` and `score.R` rerun with the approved defaults: own rates by
+class, H = 4, cap B, thin history flagged only. `oos.R` now crosses
+H = 4/8 with w = 0/0.5/1 and cap B/flat (the L <= 2 setting is gone).
+The all-loans models (`bank_tot`, `ind_tot`, `blend_tot`) are capped the
+same way, with the all-loans industry p90. The L <= 2 figures quoted
+earlier come from the Nov 28 run (in git history) and are no longer in
+the grid. The default reproduces the cap study's "B own" row exactly (pooled
+2003-25: 30.1 bp, bias +1%, 579,332 bank-quarters), and `caps_study.R`
+now asserts that `cl_models()` gives both cap A and cap B.
+
+| 2026 Q3 | Before (H = 8, L <= 1) | After (H = 4, cap B) |
+|---|---|---|
+| UFB expected credit loss | $2,143.8M | $539.0M |
+| UFB credit hidden loss | $2,137.5M | $532.6M |
+| UFB adjusted equity, combined | -32.47% (percentile 0.0) | -5.34% (percentile 0.1; 6th worst bank) |
+| Industry expected credit loss (all banks) | $87.0B | $78.0B |
+| Industry credit hidden loss | $6.1B (183 banks; 45 > 1% of assets) | $0.84B (38 banks; 7) |
+| Worst-5% list vs rate-only | 3 in, 3 out | 1 in, 1 out |
+
+What changed in the backtest (639,849 bank-quarters and 517 failed banks
+now, against 605,694 and 511 at H = 8: the shorter horizon scores more
+recent quarters, so the samples differ):
+
+- **AUC falls slightly in the regimes with many failures** (combined:
+  all 0.943 → 0.926; 2008-12 0.950 → 0.932) and is unchanged where failures
+  are few (2022-26: 0.865 → 0.860, 14 failed banks).
+- **Fewer flags, fewer catches.** "Adjusted equity < 2%", combined: 443 →
+  341 failed banks caught; false rate 1.2% → 0.9%; precision 14.8% → 10.5%.
+- **Failed banks' unshown loss found by the credit piece:** median 0.23 →
+  0.01. Over 4 quarters with real-estate rates capped at 0.1-0.5, the
+  credit piece finds little of a failing bank's loss. It is a floor, and a
+  lower one than at H = 8.
+- **UFB is still flagged** (combined adjusted equity negative), but its
+  loss is about three-quarters understated ($0.53B credit hidden against
+  $2.22B unshown), as the caveat in "Loss cap" predicted.
+
 ## Prototype score and backtest (`score.txt`)
+
+Note: this section and the UFB table below are the first pass (H = 8,
+L <= 1). `score.txt` now holds the Dec 3 defaults; see "Defaults rerun".
 
 `adjusted equity = (EQTOT - rate hidden loss - credit hidden loss) / assets`,
 using `hidden_loss_history` for the rate piece and the out-of-sample
@@ -870,20 +925,20 @@ combined list is UFB, then the same rate-driven names as today.
    blend, which ties overall and loses on thin histories?) Imputing the
    industry rate for thin histories was then tested ("Loss cap and thin
    history, Dec 2").
-2. **The loss-rate cap. Tested Dec 2 ("Loss cap and thin history, Dec
-   2"); your call.** Daniel: the flat L <= 1 had no basis. Proposed: each
-   class's industry 90th-percentile yearly loss rate, from years known at
-   the date (H = 4: real estate 0.1-0.5, C&I about 0.6-1.0, consumer
-   1.5-1.8). It has the lowest error in every regime (pooled 32.6 → 30.1
-   bp, today's bias -33% → -16%). The cost: UFB-type blowups are capped
-   hard (UFB's EL ≤ $0.55B, not $2.14B), and dollar bias gets worse in
-   2007-10, 2011-19 and COVID. Accept it, together with the
-   allowance-coverage line (question 10)?
+2. **The loss-rate cap. Decided: cap B, Daniel Dec 2.** Each class's
+   industry 90th-percentile yearly loss rate, from years known at the date,
+   with 1 as the fallback under 3 known years (H = 4: real estate 0.1-0.5,
+   C&I about 0.6-1.0, consumer 1.5-1.8). It has the lowest error in every
+   regime (pooled 32.6 → 30.1 bp, today's bias -33% → -16%). The cost:
+   UFB-type blowups are capped hard, and dollar bias gets worse in
+   2007-10, 2011-19 and COVID. Thin history keeps the bank's own rate and
+   is only flagged; the industry class rate is used only where the bank
+   has no history for the class. Now the default (`CL_PARAMS`).
 3. **Horizon. Decided (Daniel, 2026-12-02: "go with it"): H = 4 is the
    default.** H = 4 is closer in every regime (2022-25: -33% vs -63% for
-   H = 8) but leaves out year-2 losses. The earlier sections report H = 8
-   as run at the time. `CL_PARAMS` in `rates.R` still says H = 8 so that
-   their scripts reproduce, and every new test passes H explicitly.
+   H = 8) but leaves out year-2 losses. `CL_PARAMS` in `rates.R` now says
+   H = 4 (code changed Dec 3). The earlier sections report H = 8 as run at the time;
+   `regimes.R` pins H = 8 and L <= 1 so that it reproduces.
 4. **The lag.** Three simple fixes were tested and none kept ("By
    regime"). A straight-line trend on the bank's serious loans would add
    nothing at a turning point either, because the losses come from loans
@@ -913,11 +968,8 @@ combined list is UFB, then the same rate-driven names as today.
    charge-offs run above their problem-loan stock would be a regime
    switch. That is exactly what the regime labels cannot do live (they are
    drawn after the fact). Worth testing, or too clever?
-10. **An allowance-coverage line.** UFB's 0.29% coverage was more extreme
-    than 99.9% of banks. "Allowance below 10% of problem loans, with
-    problem loans above 5% of loans" catches 8 banks at 2026 Q3, but it
-    has not been backtested. Test it as its own line, next to the hidden
-    loss?
+10. **An allowance-coverage line. Not needed:** the app already shows it
+    (Overview, "Allowance Coverage", with a 1x warning line).
 11. **Regime boundaries.** The data put two breaks a year earlier than
     the calm actually began (calm from 1993, not 1992; from 2013, not
     2012). Keep your boundaries (as now, so results compare), or move
@@ -932,8 +984,10 @@ combined list is UFB, then the same rate-driven names as today.
   labels, AUC).
 - `calibrate.R`, `oos.R`, `score.R`, `regimes.R`, `chart.R`, with their
   `*.txt` summaries and PNGs. Full tables are in `out/` (gitignored).
-- `caps.R` (cap and thin-history formulas), `caps_study.R` (→ `caps.txt`,
-  `out/caps_*.csv`), and `test_caps.R` (offline tests:
+- `caps.R` (the study's cap and thin-history variants; cap B itself,
+  `cl_ind_yearly` and `cl_cap_oos`, is in `rates.R` as the default),
+  `caps_study.R` (→ `caps.txt`, `out/caps_*.csv`), and `test_caps.R`
+  (offline tests, including the defaults:
   `Rscript research/credit-loss/test_caps.R`).
 
 Order: pull, calibrate, oos, score, regimes, caps_study, chart (about 2, 7,

@@ -4,24 +4,26 @@
 # a backtest against past failures, and the failed banks' FDIC loss
 # estimates as a check on size. Run after oos.R:
 #   Rscript research/credit-loss/score.R
-# Reads out/el_H8.rds, out/panel.rds, pipeline/out/marts/hidden_loss_history.parquet,
-# pipeline/out/raw/failures.parquet. Writes score.txt here and out/score_*.csv.
+# Reads out/el_default.rds (CL_PARAMS: H = 4, cap B), out/panel.rds,
+# pipeline/out/marts/hidden_loss_history.parquet, pipeline/out/raw/failures.parquet.
+# Writes score.txt here and out/score_*.csv.
 
 source("research/credit-loss/rates.R")
 source("research/credit-loss/labels.R")   # UFB, cl_fail_events(), cl_label(), pct_worst(), auc()
 options(width = 220)
 DIR <- "research/credit-loss"
 
-# Which EL column of el_H8.rds is "expected credit loss": the out-of-sample
+# Which EL column of el_default.rds is "expected credit loss": the out-of-sample
 # winner (oos.txt): the bank's own rates by class, industry class rates only
-# where the bank has no usable history for a class.
+# where the bank has no usable history for a class (a thin history keeps the
+# bank's own rate; z is reported only).
 CREDIT_MODEL <- "bank_cls"
 TOP <- 0.05; FLAG_AT <- 0.02           # watch list = worst 5%; flag = adjusted equity < 2% of assets
 ERA_BREAKS <- c(1996, 2007, 2012, 2021, 2030)
 ERA_NAMES  <- c("1997-2007", "2008-2012", "2013-2021", "2022-2026")
 
 # ---- Inputs -------------------------------------------------------------------
-m <- readRDS(file.path(DIR, "out", "el_H8.rds"))
+m <- readRDS(file.path(DIR, "out", "el_default.rds"))
 d <- readRDS(file.path(DIR, "out", "panel.rds"))
 stopifnot(identical(m$CERT, d$CERT), identical(m$qi, d$qi))
 m$LNATRES <- d$LNATRES; m$na_tot <- d$na_tot
@@ -47,7 +49,7 @@ for (s in c("eq_ta", "adj_equity_to_assets", "adj_credit", "adj_comb"))
 u <- x[x$CERT == UFB & x$RISDATE >= 20240930, ]
 mn <- function(v) round(v / 1000, 1)
 ufb_tab <- data.frame(quarter = u$RISDATE, equity = mn(u$EQTOT), nonaccrual_90 = mn(u$s), pd30_89 = mn(u$p3),
-  allowance = mn(u$LNATRES), roll = round(u$r_bank, 3), loss8 = round(u$L_bank, 3), z = round(u$z, 2),
+  allowance = mn(u$LNATRES), roll = round(u$r_bank, 3), loss_rate = round(u$L_bank, 3), z = round(u$z, 2),
   exp_loss = mn(u$el), exp_loss_ind_cls = mn(u$ind_cls), credit_hidden = mn(u$credit_hidden), rate_hidden = mn(u$hidden_loss),
   adj_eq_rate = round(100 * u$adj_equity_to_assets, 2), adj_eq_comb = round(100 * u$adj_comb, 2),
   pct_rate = round(100 * u$p_adj_equity_to_assets, 1), pct_comb = round(100 * u$p_adj_comb, 1))
@@ -60,6 +62,7 @@ moved <- data.frame(stays = sum(top_rate & top_comb), new_in = sum(!top_rate & t
                     drops_out = sum(top_rate & !top_comb), banks = nrow(nw),
                     with_credit_hidden = sum(nw$credit_hidden > 0),
                     credit_hidden_over_1pct_assets = sum(nw$credit_hidden > 0.01 * nw$ASSET),
+                    industry_exp_loss_bn = sum(nw$el) / 1e6,
                     industry_credit_hidden_bn = sum(nw$credit_hidden) / 1e6,
                     industry_rate_hidden_bn = sum(nw$hidden_loss) / 1e6)
 # Overlap with the rate piece: nonaccrual loans are not in the maturity
@@ -155,9 +158,9 @@ write.csv(bt_tab, file.path(DIR, "out", "score_backtest.csv"), row.names = FALSE
 write.csv(lr, file.path(DIR, "out", "score_failed_banks.csv"), row.names = FALSE)
 write.csv(fr, file.path(DIR, "out", "score_failed_2021on.csv"), row.names = FALSE)
 r3 <- function(z) { for (v in names(z)) if (is.double(z[[v]])) z[[v]] <- round(z[[v]], 3); z }
-txt <- c(sprintf("Credit EL model: %s (%s), H = 8, out-of-sample rates. $ millions unless noted.", CREDIT_MODEL,
-                 CL_MODELS[[CREDIT_MODEL]]),
-  "", "UFB (CERT 29566) quarter by quarter. nonaccrual_90 = nonaccrual + 90+ days; roll/loss8/z = its own rates and credibility;",
+txt <- c(sprintf("Credit EL model: %s (%s), H = %d, cap %s, out-of-sample rates. $ millions unless noted.", CREDIT_MODEL,
+                 CL_MODELS[[CREDIT_MODEL]], CL_PARAMS$H, CL_PARAMS$CAP),
+  "", sprintf("UFB (CERT 29566) quarter by quarter. nonaccrual_90 = nonaccrual + 90+ days; roll/loss_rate (%d-quarter)/z = its own rates and credibility;", CL_PARAMS$H),
   "adj_eq_* = equity after hidden losses / assets (%); pct_* = % of banks at or below (small = worse).",
   capture.output(print(ufb_tab, row.names = FALSE)),
   "", sprintf("NEWEST QUARTER %d: worst-5%% lists, rate-only vs combined:", q_new),

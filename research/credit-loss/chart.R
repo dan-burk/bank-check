@@ -5,6 +5,8 @@
 
 suppressPackageStartupMessages(library(ggplot2))
 source("research/credit-loss/load.R")   # CL_CLASS_LABEL
+source("research/credit-loss/rates.R")  # CL_PARAMS: the default settings
+is_default <- function(x) with(CL_PARAMS, x$H == H & x$w == w & x$CAP == CAP)
 DIR <- "research/credit-loss"
 rd <- function(f) read.csv(file.path(DIR, "out", f))
 # Categorical slots in fixed order (dataviz reference palette, light mode)
@@ -49,7 +51,7 @@ save(p3, "class_roll_rate.png")
 
 # 3. Out of sample, industry total: predicted vs actual (default settings)
 a <- rd("oos_industry_by_quarter.csv")
-a <- a[a$H == 8 & a$w == 0.5 & a$L_MAX == 1, ]
+a <- a[is_default(a), ]
 a$t <- (a$RISDATE %/% 10000) + ((a$RISDATE %% 10000) %/% 100 - 3) / 12
 SER <- c(actual = "Actual", bank_cls = "Bank's own rates by class (chosen)",
          ind_cls = "Industry by class", thumb = "Rule of thumb: 90% of nonaccrual")
@@ -57,14 +59,14 @@ long <- do.call(rbind, lapply(names(SER), function(s) data.frame(t = a$t, v = 10
 long$s <- factor(long$s, levels = SER)
 p4 <- ggplot(long, aes(t, v, colour = s)) + band01 + geom_line(linewidth = 0.7) +
   scale_colour_manual(values = c(INK, SLOT[1], SLOT[2], SLOT[4]), name = NULL) + theme_cl +
-  labs(title = "Predicted vs actual charge-offs over the next 8 quarters, % of loans (all banks in the test)",
+  labs(title = sprintf("Predicted vs actual charge-offs over the next %d quarters, %% of loans (all banks in the test)", CL_PARAMS$H),
        subtitle = "Out of sample: each quarter's prediction uses only outcomes known at that quarter.",
        x = "Quarter the prediction is made", y = NULL)
 save(p4, "oos_industry.png", h = 5.5)
 
 # 4. Out of sample error by model and period (default settings)
 m <- rd("oos_metrics.csv")
-m <- m[m$H == 8 & m$w == 0.5 & m$L_MAX == 1, ]
+m <- m[is_default(m), ]
 m$period <- factor(m$period, levels = unique(m$period))
 SHORT <- c(thumb = "90% of nonaccrual", ind_tot = "Industry, all loans", ind_cls = "Industry by class",
            bank_tot = "Own, all loans", bank_cls = "Own by class", blend_tot = "Own all-loans + industry blend",
@@ -76,7 +78,8 @@ p5 <- ggplot(m, aes(mae_bp, model, fill = best)) + geom_col(width = 0.7) +
   facet_wrap(~period, nrow = 1) + scale_fill_manual(values = c(`FALSE` = "#9ec5f4", `TRUE` = SLOT[1]), guide = "none") +
   scale_x_continuous(expand = expansion(mult = c(0, 0.25))) + theme_cl +
   labs(title = "Average error per bank, basis points of loans (lower is better; dark = best in the period)",
-       subtitle = "Predicted vs actual net charge-offs over the next 8 quarters, out of sample.", x = NULL, y = NULL)
+       subtitle = sprintf("Predicted vs actual net charge-offs over the next %d quarters, out of sample.", CL_PARAMS$H),
+       x = NULL, y = NULL)
 save(p5, "oos_error.png", w = 12, h = 4.5)
 
 # 5. UFB quarter by quarter: equity after hidden losses / assets
