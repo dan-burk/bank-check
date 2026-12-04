@@ -19,6 +19,9 @@ Rscript research/credit-loss/regimes.R           # everything by rate/credit reg
 Rscript research/credit-loss/caps_study.R        # loss-rate cap and thin history -> caps.txt
 Rscript research/credit-loss/grid.R flat_H4      # cap x H grid, one setting per call (flat/p90/none x H4/H8)
 Rscript research/credit-loss/grid.R              # then the summary -> grid.txt
+Rscript research/credit-loss/simple_study.R check  # simple roll rates: check, ref, S1_H4, S1_H8, S2_H4, S2_H8,
+Rscript research/credit-loss/simple_study.R        #   flags, example (one per call), then the summary -> simple.txt
+Rscript research/credit-loss/test_simple.R       # offline tests of simple.R
 Rscript research/credit-loss/chart.R             # the PNGs
 Rscript research/credit-loss/test_caps.R         # offline tests of the cap and the defaults
 ```

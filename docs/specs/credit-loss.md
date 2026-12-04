@@ -876,6 +876,117 @@ ranks failing banks no better. This supersedes the Dec 2 recommendation
 (cap B, H = 4) on the failure criterion; that one was judged on all-bank
 accuracy.
 
+## Simple roll rates, Dec 3 (`simple.R`, `simple_study.R`, `simple.txt`)
+
+Daniel (Dec 3): "Why not just do roll rates? ... look back at the last
+year ... if it's more than their allowance, then just add that to the
+allowance. Otherwise, just use the allowance." And: "the more we segment
+and the more we get fancy, the more you can overfit." Tested, same
+out-of-sample setup and scoring (`simple_study.R check` reproduces
+`score.R` for cap B, H = 4 exactly):
+
+- **S1**: total loans only, the bank's own last K = 4, 8, 12, 16 quarters
+  with a known outcome, no cap. Roll r = new serious / 30-89 (kept in
+  [0, 1]: it is a share), loss L = charge-offs over H / (serious + r ×
+  30-89), EL = L × (serious + r × 30-89) today, hidden = max(0, EL −
+  allowance). No own history: the industry rate over the same quarters.
+- **S2**: the same by class (the 8 classes, summed).
+- Fixes for a small denominator: **F0** average of quarterly ratios, **F1**
+  ratio of sums, **F2** banks whose serious loans were under 0.5% or 1% of
+  loans over their last K quarters take the pooled rate of all such
+  bank-quarters. Not asked, added for the cap question: **F1 with L <= 1**.
+- **S3**: flag only, quarter-over-quarter change in nonaccrual (or serious)
+  loans per $ of last quarter's loans, above the bank's own mean + 2 sd of
+  its last 8 quarters, or above the quarter's industry p95 (a high
+  percentile rather than the industry average, so the flag is rare).
+
+| Model (K = lookback quarters) | H | Credit piece finds | Combined AUC [90%] | UFB EL | bp / $ bias, all | Healthy bias | Worst regime |
+|---|---|---|---|---|---|---|---|
+| Grid: cap B, by class (default) | 4 | 1% | 0.926 [0.916-0.936] | $539M | 30.1 / +1% | +2% | +49% COVID |
+| Grid: flat L <= 1, by class | 8 | 23% | 0.943 [0.934-0.951] | $2,144M | 69.0 / -25% | -25% | -63% 2022 on |
+| Grid: no cap, by class | 8 | 59% | 0.932 [0.924-0.939] | $163,797M | 276 / +87% | +99% | +98% GFC |
+| S1, K 4, F1 | 4 | 8% | 0.932 [0.923-0.941] | $6,597M | 57.8 / +17% | +20% | +57% COVID |
+| S1, K 4, F0 | 8 | 75% | 0.921 [0.913-0.928] | $9,724M | 648 / +138% | +162% | +289% GFC |
+| S1, K 4, F1 | 8 | 56% | 0.934 [0.926-0.941] | $12,805M | 606 / +86% | +103% | +119% 2011-19 |
+| S1, K 4, F2 1% | 8 | 56% | 0.935 [0.928-0.942] | $12,805M | 340 / +62% | +70% | +115% GFC |
+| S1, K 16, F1 | 8 | 42% | 0.931 [0.923-0.939] | $4,359M | 307 / +198% | +264% | +441% GFC |
+| **S1, K 4, F1, L <= 1** | 8 | **30%** | **0.946 [0.938-0.955]** | **$2,177M** | 72.4 / -19% | -18% | -57% 2022 on |
+| S1, K 4, F1, L <= 1 | 4 | 7% | 0.935 [0.927-0.944] | $2,177M | 34.2 / -1% | 0% | +42% COVID |
+| S2, K 4, F1 | 8 | 76% | 0.928 [0.920-0.936] | $247,634M | 638 / +182% | +208% | +236% 2022 on |
+| S2, K 4, F1, L <= 1 | 8 | 23% | 0.946 [0.938-0.954] | $2,143M | 67.9 / -29% | -29% | -66% 2022 on |
+
+Selected rows; all 80 runs (S1/S2 × K 4/8/12/16 × 5 fixes × H 4/8) are in
+`simple.txt`. Samples as in the grid: 562 / 556 failed banks for "finds"
+(H = 4 / 8), 517 / 511 failed banks and 639,849 / 605,694 bank-quarters for
+AUC, 579,333 / 540,644 bank-quarters for the error (2003 on, loans >= $5M;
+the grid and S2 rows have one fewer). UFB's unshown loss: $2,220M. The 90%
+AUC range resamples failed banks (`auc_boot`).
+
+What it shows:
+
+- **On catching failed banks, the simplest model bounded at L <= 1 ranks
+  them best**: S1 with Daniel's one-year lookback at H = 8 has the highest
+  AUC of everything tested (0.946 [0.938-0.955], against 0.943 for the
+  flat-capped class model; those ranges overlap, so "at least as good"). It
+  puts UFB at $2.18B against $2.22B. The cost is a -18% dollar bias on
+  healthy banks (-57% in 2022 on).
+- **The uncapped models find a bigger share of failed banks' loss (56-76%
+  against 30%) only by inflating everyone's**: at H = 8, K = 4, healthy
+  banks' losses come out 103% too high and UFB at $12.8B (twice its
+  assets), and failing banks rank no better (AUC 0.934 [0.926-0.941]; the
+  ranges barely overlap the bounded model's). Longer lookbacks do not fix
+  it: healthy +63% (K 8), +123% (K 12), +264% (K 16). Bounded, AUC moves
+  little with K (0.946, 0.945, 0.943, 0.942).
+- **Segments do not earn their keep**: by class, AUC is the same once
+  bounded (0.946) and worse unbounded (0.928). Bounded, its error is only
+  slightly lower (68 against 72 bp) and its dollar bias worse (-29% against
+  -19%). Unbounded, UFB comes out at $65-1,605B, likely from tiny class
+  denominators (not traced class by class).
+- **Fixes**: F1 (ratio of sums) is needed. F0 has the lowest AUC at every
+  S, K and H (0.912-0.926; one 2009 bank-quarter has EL $6.1B on $24M of
+  loans, from a quarter with $0 serious loans). F2 trims the error (606 → 340 bp
+  at K 4, H 8) and adds ≤ 0.005 AUC, but does not stop the blow-ups: they
+  come from banks whose bad loans grew fast (UFB's serious loans a year
+  earlier were 1.35% of today's), and those are not in a low-bad-loan bucket
+  today.
+- **S3 flags alone are too noisy** (1997 on, 543 failed banks, 816,215
+  bank-quarters):
+
+| Flag | Failed banks flagged in last year | Flags that fail within a year | Healthy bank-quarters flagged | Growth as a ranking, AUC |
+|---|---|---|---|---|
+| nonaccrual growth > own mean + 2 sd | 48% | 0.6% | 7.5% | 0.59 |
+| nonaccrual growth > industry p95 | 71% | 1.6% | 4.8% | 0.59 |
+| serious growth > own mean + 2 sd | 46% | 0.6% | 7.3% | 0.59 |
+| serious growth > industry p95 | 69% | 1.5% | 4.8% | 0.59 |
+
+  The combined score's "adjusted equity < 2%" flag: 10-15% of flags fail,
+  0.9-1.2% of healthy bank-quarters flagged ("Defaults rerun"). With 5% of
+  healthy quarters flagged, a healthy bank gets about one flag every five
+  years, so the median lead (24-25 months from the first flag in the 3
+  years before failure) says little.
+
+**Why the loss rate needs a bound.** A dollar of bad loans cannot lose more
+than a dollar, so a rate above $1 per $1 only means loans went bad and
+were charged off between quarter-ends, and applying it to a bank whose bad
+loans have since piled up counts those losses again. Example, UFB at
+2026 Q3 (S1, K = 4, H = 4): over its last 4 quarter-ends it held $120M of
+serious and rolling 30-89 loans in total, and charged off $363M in the
+following year, a rate of $3.03 per $1. On today's $2.18B of problem
+loans that predicts $6.6B, more than its $5.9B of assets; bounded at $1 per
+$1 it gives $2.18B, against $2.22B actually lost or unshown.
+
+Recommendation (not applied; defaults unchanged). Use Daniel's simplest
+model with one fixed bound: total loans, the bank's own last 4 quarters,
+ratio of sums, H = 8, loss rate at most $1 per $1 of bad loans, hidden =
+max(0, EL − allowance). It ranks failing banks best of everything tested
+(AUC 0.946 against 0.943 for the class model and 0.934 uncapped) and sizes
+UFB at $2.18B against $2.22B. The uncapped versions find more of failed
+banks' loss only because they inflate every bank's loss (healthy banks by
+103%), and classes, longer lookbacks, the bucket and nonaccrual growth
+alone (5% of healthy bank-quarters flagged, 1.6% of flags fail) do not
+beat it. Its weakness is all-bank accuracy: healthy banks' losses come out
+18% low (57% low in 2022 on).
+
 ## Prototype score and backtest (`score.txt`)
 
 Note: this section and the UFB table below are the first pass (H = 8,
@@ -1052,5 +1163,11 @@ combined list is UFB, then the same rate-driven names as today.
   setting per call (`grid.R flat_H4`, ...), then `grid.R` alone for the
   summary. It runs `score.R` per setting through `CL_EL` / `CL_TAG`.
 
-Order: pull, calibrate, oos, score, regimes, caps_study, grid, chart (about
-2, 7, 1, 3, 3, 15 and 1 minutes).
+- `simple.R` (Daniel's simple roll rates and S3 flags, Dec 3),
+  `simple_study.R` (→ `simple.txt`, `out/simple_*.csv`; one part per
+  call: `check`, `ref`, `S1_H4`, `S1_H8`, `S2_H4`, `S2_H8`, `flags`,
+  `example`, then no argument for the summary), `test_simple.R` (offline
+  tests).
+
+Order: pull, calibrate, oos, score, regimes, caps_study, grid, simple_study,
+chart (about 2, 7, 1, 3, 3, 15, 20 and 1 minutes).
