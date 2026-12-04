@@ -817,6 +817,65 @@ recent quarters, so the samples differ):
   loss is about three-quarters understated ($0.53B credit hidden against
   $2.22B unshown), as the caveat in "Loss cap" predicted.
 
+## Cap × horizon grid, Dec 3 (`grid.R`, `grid.txt`)
+
+Daniel (Dec 3): "Why are we capping on the worst history? Just roll out
+a run uncapped." Each change tested on its own: cap flat (L <= 1), cap B
+(class p90, out of sample) or none (`CAP = "none"` in `rates.R`), each at
+H = 4 and 8. Own rates by class, w = 0.5, same out-of-sample setup as
+`oos.R` and `score.R`; the p90/H = 4 row reproduces the defaults rerun
+exactly. Defaults unchanged.
+
+| Cap, H | Credit piece finds (median share of failed banks' unshown loss) | Combined AUC | UFB expected credit loss | Per-bank error (bp) / $ bias, all banks | Healthy banks $ bias | Worst regime bias |
+|---|---|---|---|---|---|---|
+| flat, 4 | 5% | 0.932 | $2,143.5M | 32.6 / -7% | -6% | -33% (2022 on) |
+| p90, 4 (default) | 1% | 0.926 | $539M | 30.1 / +1% | +2% | +49% (COVID) |
+| none, 4 | 7% | 0.929 | $144,344M | 65.7 / +63% | **+79%** | +126% (2003-06) |
+| flat, 8 | 23% | **0.943** | $2,144M | 69.0 / -25% | -25% | -63% (2022 on) |
+| p90, 8 | 30% | 0.938 | $1,612M | 74.6 / +15% | +16% | +64% (2011-19) |
+| none, 8 | 59% | 0.932 | $163,797M | 275.9 / +87% | **+99%** | +98% (2007-10) |
+
+Samples. Failed-bank share: 562 failed banks (H = 4), 556 (H = 8), FAILURE
+2000-2026 with an FDIC loss and a last report within 200 days. AUC: 517
+failed banks / 639,849 bank-quarters (H = 4), 511 / 605,694 (H = 8). Error:
+579,332 bank-quarters of 9,862 banks (H = 4), 540,643 of 9,536 (H = 8),
+2003 on, loans >= $5M; healthy = banks that never failed or got assistance
+1997 on (563,593 / 527,164 bank-quarters). UFB's unshown loss is $2,220M
+(FDIC loss + reported equity). The bp error is over H quarters of losses, so
+it is not comparable between H = 4 and 8.
+
+What it shows:
+
+- **No cap does find more of the failed banks' loss** (59% at H = 8), but
+  it does not rank them better: combined AUC 0.932, below flat/H = 8's 0.943.
+  Its total hidden loss is more than the unshown loss at 179 of 556 failed
+  banks (flat/H = 8: 24).
+- **No cap overshoots healthy banks badly**: expected credit loss is 79%
+  (H = 4) and 99% (H = 8) more than what they charged off, and 215 bp of
+  loans too high per bank-quarter at H = 8. UFB comes out at $144-164B, 24-28×
+  its $5.9B of assets. The likely cause, not traced bank by bank: with no
+  cap, a bank's own loss rate on a small past base of problem loans has no
+  upper bound.
+- **The horizon does most of the work on failed banks.** At every cap,
+  H = 8 finds 4-37× more of the unshown loss than H = 4 and has the higher
+  AUC (on slightly different samples: 511 against 517 failed banks; the
+  AUC gaps of 0.005-0.017 have no resampled range here). Flat/H = 8 (the setting before Dec 2) is the best on AUC and puts
+  UFB at $2.14B against $2.22B unshown. Its cost is a -25% dollar bias on
+  healthy banks (-63% in 2022 on).
+- **Cap B at H = 8** is in between: it finds 30% of the failed banks' loss,
+  AUC 0.938, UFB $1.61B, healthy banks +16%.
+
+Recommendation (not applied; defaults stay cap B, H = 4 until Daniel
+decides). Judged first on failed banks: flat cap L <= 1 at H = 8. It ranks
+failing banks best (AUC 0.943) and puts UFB at $2.14B against $2.22B
+unshown. Cap B/H = 8 is the runner-up: it finds more of the failed banks'
+loss (30% against 23%) and is closer on all banks (+15% against -25%), but
+its AUC is lower (0.938) and it puts UFB at $1.61B. Uncapped is not worth it:
+it overstates healthy banks' losses by 79-99% and UFB's by 65-74×, and it
+ranks failing banks no better. This supersedes the Dec 2 recommendation
+(cap B, H = 4) on the failure criterion; that one was judged on all-bank
+accuracy.
+
 ## Prototype score and backtest (`score.txt`)
 
 Note: this section and the UFB table below are the first pass (H = 8,
@@ -989,6 +1048,9 @@ combined list is UFB, then the same rate-driven names as today.
   `caps_study.R` (→ `caps.txt`, `out/caps_*.csv`), and `test_caps.R`
   (offline tests, including the defaults:
   `Rscript research/credit-loss/test_caps.R`).
+- `grid.R` (cap × H grid, Dec 3 → `grid.txt`, `out/grid_*.csv`): one
+  setting per call (`grid.R flat_H4`, ...), then `grid.R` alone for the
+  summary. It runs `score.R` per setting through `CL_EL` / `CL_TAG`.
 
-Order: pull, calibrate, oos, score, regimes, caps_study, chart (about 2, 7,
-1, 3, 3 and 1 minutes).
+Order: pull, calibrate, oos, score, regimes, caps_study, grid, chart (about
+2, 7, 1, 3, 3, 15 and 1 minutes).

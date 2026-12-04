@@ -17,6 +17,8 @@ Rscript research/credit-loss/oos.R               # out-of-sample model test   ->
 Rscript research/credit-loss/score.R             # prototype score, UFB, backtest -> score.txt
 Rscript research/credit-loss/regimes.R           # everything by rate/credit regime -> regimes.txt
 Rscript research/credit-loss/caps_study.R        # loss-rate cap and thin history -> caps.txt
+Rscript research/credit-loss/grid.R flat_H4      # cap x H grid, one setting per call (flat/p90/none x H4/H8)
+Rscript research/credit-loss/grid.R              # then the summary -> grid.txt
 Rscript research/credit-loss/chart.R             # the PNGs
 Rscript research/credit-loss/test_caps.R         # offline tests of the cap and the defaults
 ```

@@ -6,7 +6,9 @@
 #   Rscript research/credit-loss/score.R
 # Reads out/el_default.rds (CL_PARAMS: H = 4, cap B), out/panel.rds,
 # pipeline/out/marts/hidden_loss_history.parquet, pipeline/out/raw/failures.parquet.
-# Writes score.txt here and out/score_*.csv.
+# Writes score.txt here and out/score_*.csv. grid.R runs it on other
+# settings: CL_EL = the EL file to read, CL_TAG = a name; then it writes only
+# out/grid_score_<tag>.csv (one summary row) and nothing else.
 
 source("research/credit-loss/rates.R")
 source("research/credit-loss/labels.R")   # UFB, cl_fail_events(), cl_label(), pct_worst(), auc()
@@ -23,7 +25,11 @@ ERA_BREAKS <- c(1996, 2007, 2012, 2021, 2030)
 ERA_NAMES  <- c("1997-2007", "2008-2012", "2013-2021", "2022-2026")
 
 # ---- Inputs -------------------------------------------------------------------
-m <- readRDS(file.path(DIR, "out", "el_default.rds"))
+# grid.R runs this on other settings: CL_EL = an EL file from cl_models(),
+# CL_TAG = its name; then only a one-row summary is written (out/grid_score_<tag>.csv)
+EL_FILE <- Sys.getenv("CL_EL", file.path(DIR, "out", "el_default.rds"))
+TAG <- Sys.getenv("CL_TAG", "")
+m <- readRDS(EL_FILE)
 d <- readRDS(file.path(DIR, "out", "panel.rds"))
 stopifnot(identical(m$CERT, d$CERT), identical(m$qi, d$qi))
 m$LNATRES <- d$LNATRES; m$na_tot <- d$na_tot
@@ -153,6 +159,19 @@ fail_cal <- do.call(rbind, lapply(c("all", levels(lr$era)), function(e) {
 }))
 
 # ---- Write --------------------------------------------------------------------------
+if (nzchar(TAG)) {
+  b <- bt_tab[bt_tab$era == "all" & bt_tab$score == "adj_comb", ]
+  uq <- ufb_tab[ufb_tab$quarter == max(ufb_tab$quarter), ]
+  write.csv(data.frame(tag = TAG, failed_banks_auc = b$failed_banks, bank_qtrs_auc = nrow(bt), auc_comb = b$auc,
+                       failed_banks_found = sum(!is.na(lr$credit_share_found)),
+                       credit_share_found_median = median(lr$credit_share_found, na.rm = TRUE),
+                       total_share_found_median = median(lr$total_share_found, na.rm = TRUE),
+                       overshoot = fail_cal$overshoot[fail_cal$era == "all"],
+                       ufb_quarter = uq$quarter, ufb_el_m = uq$exp_loss, ufb_credit_hidden_m = uq$credit_hidden,
+                       ufb_unshown_m = lr$unshown[lr$CERT == UFB] / 1000),
+            file.path(DIR, "out", sprintf("grid_score_%s.csv", TAG)), row.names = FALSE)
+  quit(save = "no")
+}
 write.csv(ufb_tab, file.path(DIR, "out", "score_ufb.csv"), row.names = FALSE)
 write.csv(bt_tab, file.path(DIR, "out", "score_backtest.csv"), row.names = FALSE)
 write.csv(lr, file.path(DIR, "out", "score_failed_banks.csv"), row.names = FALSE)

@@ -80,5 +80,8 @@ m8 <- cl_models(fx, modifyList(CL_PARAMS, list(H = 8L)), classes = "a")
 expect(near(el_at(m8, 1L, 16L), 20), "H = 8: at qi 16 only 2 years are known, so the fallback 1")
 mf <- cl_models(fx, modifyList(CL_PARAMS, list(CAP = "flat")), classes = "a")
 expect(near(el_at(mf, 1L, 24L), 20), "CAP = \"flat\": the old flat cap L <= 1")
+mn <- cl_models(fx, modifyList(CL_PARAMS, list(CAP = "none")), classes = "a")
+expect(near(el_at(mn, 1L, 24L), 3 * 20) && near(el_at(mn, 1L, 12L), 3 * 20),
+       "CAP = \"none\": bank 1's own rate 3 is used as is, at every date (Daniel, Dec 3)")
 
 if (n_fail) stop(n_fail, " test(s) failed") else cat("all passed\n")

@@ -22,6 +22,7 @@
 #       cl_cap_oos); under CAP_MIN_YEARS known years, L_MAX instead.
 #     CAP = "flat" (cap A, until Dec 2): L in [0, L_MAX]. With L_MAX = 1 a
 #       dollar of problem loans never predicts more than a dollar of loss.
+#     CAP = "none" (Daniel, Dec 3; grid.R): L in [0, Inf), no upper bound.
 #   The cap applies to bank and industry rates alike. Thin history keeps the
 #   bank's own rate (z is reported only); the industry class rate is used
 #   only where the bank has no usable history for the class.
@@ -126,6 +127,7 @@ cl_cap_oos <- function(yearly, row_qi, prob = 0.9, min_years = CAP_MIN_YEARS, fa
 # The cap on L for one class, per row (CAP in CL_PARAMS)
 cl_cap <- function(d, ct, cls, p) {
   if (identical(p$CAP, "flat")) return(p$L_MAX)
+  if (identical(p$CAP, "none")) return(Inf)
   stopifnot(identical(p$CAP, "p90"))
   yl <- cl_ind_yearly(ct, d$qi, d$RISDATE %/% 10000, d[[paste0("ln_", cls)]], p$H)
   cl_cap_oos(yl, d$qi, fallback = p$L_MAX)
