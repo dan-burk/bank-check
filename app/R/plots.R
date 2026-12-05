@@ -714,3 +714,28 @@ hidden_equity_lines <- function(d) {
   base_layout(p, "Equity / assets", x_title = "") |>
     plotly::layout(yaxis = list(zeroline = TRUE, zerolinecolor = COL_CRIT, ticksuffix = "%"))
 }
+
+# Stress card of a bank group (R/groups.R): members failed by run size in
+# the card's run (GROUP_RUN), one step line per fire-sale discount, light
+# to dark as the discount grows (GROUP_RUN_COLS). gr: the group_run mart.
+group_run_lines <- function(gr, g) {
+  d <- gr[gr$group == g & gr$run == GROUP_RUN, ]
+  hs <- sort(unique(d$haircut))
+  p <- plotly::plot_ly()
+  for (i in seq_along(hs)) {
+    x <- d[d$haircut == hs[i], ]
+    x <- x[order(x$s), ]
+    p <- plotly::add_trace(p, x = round(100 * x$s), y = x$n_broken, name = pct_txt(hs[i]),
+                           type = "scatter", mode = "lines", line = list(
+                             color = GROUP_RUN_COLS[min(i, length(GROUP_RUN_COLS))],
+                             width = 2, shape = "hv"),
+                           hovertemplate = "%{y}")
+  }
+  # No x title (as hidden_equity_lines: it sat on the legend row); the %
+  # ticks and the heading ("Deposit run: all leave") say what the axis is.
+  # Whole banks: a tick every 2
+  base_layout(p, "Banks failed", x_title = "") |>
+    plotly::layout(legend = list(title = list(text = "Discount")),
+                   xaxis = list(ticksuffix = "%"),
+                   yaxis = list(rangemode = "tozero", dtick = 2))
+}

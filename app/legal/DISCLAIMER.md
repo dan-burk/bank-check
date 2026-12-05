@@ -1,10 +1,10 @@
 # Disclaimer
 
-_Last updated: July 8, 2026_
+_Last updated: December 5, 2026_
 
 This site is provided for general informational and educational purposes only. Nothing here is financial, legal, tax, or investment advice, and nothing here is a recommendation to open, close, or move an account at any institution.
 
-**Not affiliated with any government agency.** Data comes from public sources: the FDIC (BankFind Suite: Call Reports and bank failures) and FRED from the St. Louis Fed (Treasury rates, and Freddie Mac mortgage rates). This site is not endorsed by, sponsored by, or affiliated with any of them.
+**Not affiliated with any government agency.** Data comes from public sources: the FDIC (BankFind Suite: Call Reports and bank failures), FRED from the St. Louis Fed (Treasury rates, and Freddie Mac mortgage rates), and Robinhood (its [cash sweep program bank list](https://robinhood.com/us/en/support/articles/deposit-sweep-program/) and its [Form 10-Q filings](https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&company=robinhood&type=10-Q) at the SEC). This site is not endorsed by, sponsored by, or affiliated with any of them.
 
 **Data accuracy.** Figures are derived from these public sources and may lag official releases, contain source errors, or be restated after they are pulled. No warranty is made about completeness or accuracy. Verify anything material with the original source or directly with the bank before acting on it.
 

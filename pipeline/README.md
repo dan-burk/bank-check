@@ -46,7 +46,7 @@ flowchart LR
 | Offline golden tests of the pure functions (fixtures cut from raw in `tests/fixtures/`) | `pipeline/tests/run.R` (CI: `.github/workflows/pipeline-test.yml`) |
 | Nightly run, upload, deploy trigger | `.github/workflows/pipeline.yml` |
 | Download marts before test and deploy | `.github/workflows/deploy.yml` |
-| App reads the marts | `app/R/data.R` (`load_snapshot`, `load_industry`, `load_fail_panel`, `load_fail_meta`) |
+| App reads the marts | `app/R/data.R` (`load_snapshot`, `load_industry`, `load_fail_panel`, `load_fail_meta`), `app/R/stress.R` (`load_stress`), `app/R/groups.R` (`load_groups`) |
 
 ## Words
 
@@ -95,9 +95,9 @@ flowchart LR
    published copy), upload the marts to `data-marts`, and start the deploy
    if one the app reads changed. The marts the app does not read
    (`NO_DEPLOY` in `pipeline.yml`: `rates_monthly`, `research_field_coverage`,
-   `bank_ids`, `hidden_loss_history`, `hmda_book`, `group_quarterly`,
-   `group_run`) never start a deploy.
-   `hidden_loss` and `run_stress` do: the Overview's stress card reads them.
+   `bank_ids`, `hidden_loss_history`, `hmda_book`) never start a deploy.
+   `hidden_loss`, `run_stress`, `group_quarterly` and `group_run` do: the
+   Overview's stress card and the "Robinhood banks" pick read them.
    Most nights nothing changed and nothing deploys.
 
 Steps 1 to 3 run for each source in the registry (`pipeline/R/sources.R`),
@@ -133,8 +133,8 @@ is what the deploy ships.
 | `hidden_loss_history` | (CERT, quarter) from 1997 Q2: the same, plus the inputs, the symmetric and calibrated variants, `cal_factor`, `uninsured_share` and the run-risk flags (about 870k rows, 46 MB) | Research and the backtest. Never shipped to the app |
 | `run_stress` | CERT in the newest quarter, every filer: `ASSET`, `RBCT1J`, `t1_ratio`, `unins_share`, `loan_disc`, then for each run (`unins`, `unins_fhlb`, `all`, `all_fhlb`) `bp_*`, `how_*`, `min_ratio_*`, `pct_worst_*`; `na_reason`, `method_version` | The app's stress card (Overview): the breaking point of each run |
 | `hmda_book` | CERT with HMDA loans (2018 on) that filed in the newest quarter (about 2,400): `RISDATE` (the valuation date), `kept_k`, `valued_share`, `bal_k`, `pv_k`, `wac`, `mkt_rate`, `duration`, `loss_pv`, `loss_dur`, `book_k`, `hmda_share`, `hmda_year_max`, `na_reason`, `method_version` (about 110 KB) | Research (`research/hmda-mortgage-rates`). Not read by the app |
-| `group_quarterly` | bank group (`pipeline/static/groups.csv`) × quarter: `industry_quarterly`'s columns summed over the members that filed, `n_members`, and the hidden-loss pieces summed over members with an estimate (`hl_n`, `hl_ASSET`, `hl_EQTOT`, `loss_*`, `hidden_loss`) | "Robinhood banks" (app PR pending). Not read by the app yet |
-| `group_run` | group × run × fire-sale discount × run size, newest quarter: members simulated and broken, their assets, FDIC cost, Robinhood sweep stuck and spread lost, first member to break; `cost_rate`, `cost_rate_n`, `method_version` | The group run test (app PR pending). Not read by the app yet |
+| `group_quarterly` | bank group (`pipeline/static/groups.csv`) × quarter: `industry_quarterly`'s columns summed over the members that filed, `n_members`, and the hidden-loss pieces summed over members with an estimate (`hl_n`, `hl_ASSET`, `hl_EQTOT`, `loss_*`, `hidden_loss`) | "Robinhood banks" in the bank picker: every tab (`group_history()`, `app/R/groups.R`) and its stress card's hidden loss |
+| `group_run` | group × run × fire-sale discount × run size, newest quarter: members simulated and broken, their assets, FDIC cost, Robinhood sweep stuck and spread lost, first member to break; `cost_rate`, `cost_rate_n`, `method_version` | The "Robinhood banks" stress card: the all-deposit run chart and the worst cell |
 
 **Which failures.** `fail_panel` keeps `RESTYPE == "FAILURE"` with a
 failure year from 2000 (581 banks in 2026). `ASSISTANCE` rows are banks that got

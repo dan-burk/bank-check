@@ -44,6 +44,10 @@ cat_chip <- function(group) {
 SEL_COLS <- c("#2C5F8A", "#E69F00", "#009E73", "#CC79A7",
               "#D55E00", "#56B4E9", "#F0E442", "#999999")
 
+# Bank-group run chart (group_run_lines): one hue, light to dark as the
+# fire-sale discount grows (an ordered magnitude, not categories)
+GROUP_RUN_COLS <- c("#86A9CB", "#4F82B0", "#2C5F8A", "#132E48")
+
 # Failure-trajectory palette, assigned positionally to whichever failed
 # banks are selected (up to 10). Excludes COL_GRAY (the filtered-set median
 # baseline) and COL_MAIN (the selected live bank's dashed reference line).

@@ -75,6 +75,8 @@ jobs:
       # hidden_loss and run_stress feed the Overview's stress card (the app
       # hides it if they are missing, but the deploy insists on them, so
       # both sites always ship it). Never hidden_loss_history: research only.
+      # group_quarterly and group_run: "Robinhood banks" in the picker and
+      # its stress card (same rule: optional in the app, required here).
       - name: Download marts
         env:
           GH_TOKEN: ${{ github.token }}
@@ -85,6 +87,8 @@ jobs:
           gh release download data-marts --dir app/data --clobber --pattern 'failures_meta.parquet'
           gh release download data-marts --dir app/data --clobber --pattern 'hidden_loss.parquet'
           gh release download data-marts --dir app/data --clobber --pattern 'run_stress.parquet'
+          gh release download data-marts --dir app/data --clobber --pattern 'group_quarterly.parquet'
+          gh release download data-marts --dir app/data --clobber --pattern 'group_run.parquet'
 
       - name: Upload marts artifact
         uses: actions/upload-artifact@v4
@@ -97,6 +101,8 @@ jobs:
             app/data/failures_meta.parquet
             app/data/hidden_loss.parquet
             app/data/run_stress.parquet
+            app/data/group_quarterly.parquet
+            app/data/group_run.parquet
           if-no-files-found: error
 
       # Reads only the marts and a fixture, never the FDIC API, so API
