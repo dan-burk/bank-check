@@ -4,7 +4,7 @@ Status: PRs 1-10 implemented (see "PR order"). PR 8 shows `hidden_loss`
 and `run_stress` on the Overview (Daniel, 2026-11-27; open questions 2,
 3 and 7). PR 11 (mortgage book rate in the app) is skipped for now.
 Inline "PR 3:" to "PR 10:" notes record where the code differs from this
-design.
+design. The "Robinhood sweep group" section (2026-12-05) adds bank groups.
 
 ## Goal
 
@@ -407,6 +407,7 @@ stops that mart (or, for FDIC, the whole run).
 | `run_stress` | Per bank: `sum(from_*) + shortfall == need`, `t1_after <= RBCT1J`, breaking point on the grid or NA |
 | `hmda_book` | PV loss and the duration shortcut within 1 point of each other (as in #20). PR 10: on all banks pooled; per bank it is reported (see the PR 10 note). Plus: newest quarter, CERTs unique and accounted for, `wac`/`mkt_rate`/`duration`/`loss_pv`/`valued_share`/`hmda_share` in range, balance ≤ dollars valued, every NA with an `na_reason` |
 | `bank_ids` | CERT unique. No RSSD mapped to two active CERTs |
+| `group_quarterly`, `group_run` | See "Robinhood sweep group": members all filed; newest sums = sum of members; at a 0% discount the run cells match `run_stress` |
 
 **Golden tests** (`pipeline/tests/`, offline, run in CI on PRs touching
 `pipeline/**`; this needs a new small workflow, since `deploy.yml` only
@@ -576,6 +577,149 @@ Each PR is small, leaves main working, and can ship alone.
 PRs 3 and 4 can run in parallel after 2. HMDA (9 to 11) is independent of
 6 to 8 and can come last, because it has the biggest download and the most
 open questions.
+
+## Robinhood sweep group
+
+Daniel (2026-12-05): group the banks in Robinhood's cash sweep program
+into one class, chart it like a bank, and run the deposit-run test on it:
+when do they start failing, what would it cost the FDIC, and what would it
+do to Robinhood. PR A (this): membership, `group_quarterly`, `group_run`,
+checks and tests. PR B: "Robinhood banks" in the app.
+
+**Membership.** `pipeline/static/groups.csv` (group, CERT, name,
+source_url, as_of, note), committed like BTFP. Robinhood's program page
+(<https://robinhood.com/us/en/support/articles/deposit-sweep-program/>, list
+as of 2026-07-01) names 15 banks: Goldman Sachs Bank USA 33124, Wells Fargo
+3511, Citibank 7213, Bank of Baroda 33681, U.S. Bank 6548, Bank of India
+33648, Truist 9846, M&T 588, First Horizon 4977, CIBC Bank USA 33306, BNY
+Mellon 639, Morgan Stanley Bank 32992, Morgan Stanley Private Bank 34221,
+Barclays Bank Delaware 57203, and Comerica, which merged into Fifth Third
+(6672) on 2026-02-01; Comerica's CERT 983 last filed 2025 Q4, so Fifth
+Third stands in for it. Membership is today's list in every quarter: the
+history is "today's members, looked back" (Fifth Third before 2026 is not
+Comerica, and the program did not exist in 1984), not the program as it
+was. Members that had not filed yet are absent; `n_banks` says how many
+filed (all 15 since 2008 Q4, 10 in 1984 Q1). Another group is more rows in the
+same file.
+
+**`group_quarterly`** (`build_group_quarterly()`, `marts/groups.R`): per
+group and quarter, `industry_totals()` on the members' raw rows
+(`group_totals()`), the code path of `industry_quarterly`, so ratios are
+summed numerator / summed denominator and a field that members holding
+99.5% of the group's assets did not all report is NA. Plus `n_members`
+and, from `hidden_loss_history`, over the members with an estimate:
+`hl_n`, `hl_ASSET`, `hl_EQTOT` and the summed `loss_htm`, `loss_afs`,
+`loss_loans_res`, `loss_loans_oth`, `hidden_loss`. Equity after hidden
+losses = (hl_EQTOT − hidden_loss) / hl_ASSET, on the same banks. Bank of
+India and Bank of Baroda are US branches of foreign banks (no equity, no
+Tier 1): they are in the dollar sums but have no hidden loss and no run
+result (NA, never 0), so every group number says how many members it
+covers. As in the industry row, the branches' assets are in `ASSET` but
+they report no equity or income, so `EQTOT` and the income lines cover 13
+members: equity / assets on the same banks is `hl_EQTOT / hl_ASSET`.
+171 quarters, 57 KB.
+
+**`group_run`** (`group_run()`, `R/groups.R`; `GR_PARAMS`): the
+`run_stress` simulator (`run_sim()`, `breaking_point()`, `RS_CONFIGS`) on
+each member's newest-quarter inputs (`rs_inputs()`), for
+
+- run size s in 0, 0.05, ..., 1 (share of uninsured or all deposits);
+- the four runs: uninsured or all deposits, FHLB off or on;
+- fire-sale discount h in {0, 5%, 10%, 20%}: labeled scenarios, not
+  estimates. Loans sell at 1 − loan_disc − h of book (`fire_haircut`),
+  AFS and HTM at (1 − h) × fair value (new `sec_haircut`, default 0). Per
+  $1 raised the Tier 1 loss is (cost − price) / price (AFS: fair value −
+  price when `afs_in_t1`), and the book write-off is (book − price) /
+  price. At h = 0 this is exactly `run_stress`: re-running `run_stress()`
+  with main's and this branch's simulator on 2026 Q3 gives identical
+  results for all 4,284 banks.
+
+Per member: breaking point bp and how, from `breaking_point()` on the 0.5%
+grid (rounded as in `run_stress`). A member counts as broken in every cell
+with s ≥ bp (a closed bank stays closed), and its FDIC cost is taken when
+it breaks:
+
+    fdic_cost = max(hole, asset_after × cost_rate),  hole = max(0, −t1_after)
+
+with t1_after and asset_after from `run_sim()` at s = bp. Per cell:
+`n_simulated` (members with the run's inputs), `n_broken`, `broken_assets`
+(their assets before the run), `fdic_cost` (summed), `rh_stuck` and
+`rh_spread_q`, `first_bp` and `first_cert` / `first_name` (the first member
+to break in that run and discount: the answer to "at what point they
+start failing").
+
+**FDIC cost rate.** `big_bank_cost_rate()`: summed COST / summed QBFASSET
+over the raw failures list's RESTYPE "FAILURE" rows above a size, rows
+without a COST left out and counted (none here). Data check on the
+2026-11-27 list:
+
+| Size | n | Banks | Cost / assets |
+|---|---|---|---|
+| > $50B (used) | 4 | Washington Mutual 2008 ($307B, COST 0), SVB 2023 ($209B, $18.7B), Signature 2023 ($110B, COST 0 as listed), First Republic 2023 ($213B, $15.5B) | $34.2B / $839.1B = **4.08%** |
+| > $10B | 17 | the 4, plus 13 from 1988-2010 (IndyMac, Colonial, BankUnited, Bank of New England, ...) | 5.98% |
+
+The > $50B rate is used: 12 of the 13 simulated members are over $50B,
+and those 4 are the only failures their size. n = 4 is small, and two of
+the 4 list COST 0 (WaMu cost the fund nothing; Signature's 0 is how the
+list shows it today, though its resolution cost billions), so the rate
+leans low. A listed 0 is used as listed, not dropped: the code makes no
+per-bank exceptions. For scale: without the two zeros the rate is $34.2B
+/ $421.7B = 8.1%; at 5.98% (> $10B) the worst cell's FDIC cost is $226.8B
+instead of $154.9B. Assistance
+transactions (Citi, Bank of America 2008-09) are not failures and are out.
+At a breaking point Tier 1 is just under 2% of assets, so the hole is
+rarely bigger than assets × rate: the cost is in effect the rate on the
+assets left.
+
+**Robinhood.** From its Q3 2026 10-Q / 8-K (sec.gov, filed 2026-10-27):
+Cash Sweep $32.3B at 2026-09-30, off balance sheet at the program banks,
+and $45M of Cash Sweep net interest revenue in Q3 2026. The split by bank
+is not public, so a cell assumes an even split:
+`rh_stuck = 32.3B × n_broken / 15` (sweep balance in FDIC resolution;
+customers are insured up to the cap) and `rh_spread_q = 45M × n_broken /
+15` (spread lost per quarter). Only those two numbers.
+
+**Checks** (`checks/groups.R`, both marts non-core: a failure holds back
+only that mart). `group_quarterly`: one row per group and quarter; every
+member filed in the newest quarter; there, each non-NA summed field and
+the hidden loss equal the sum over the members recomputed from raw and
+`hidden_loss_history`. `group_run`: newest quarter; one cell per run ×
+discount × s; broken ≤ simulated ≤ members; cost ≥ 0; stuck ≤ $32.3B; and
+at h = 0, per run, `n_broken(s)` = members whose `run_stress` bp ≤ s,
+`n_simulated` = members with a `run_stress` result, `first_bp` = their
+smallest bp. Tests (`tests/test_groups.R`): the securities discount by
+hand, group sums and NA coverage, the cost rate, hand-computed cells and
+cost (including a capital hole), and the golden test: at h = 0 every
+member's breaking point equals `run_stress` (SVB and Republic First
+2022 Q4 as a group).
+
+**Results, 2026 Q3** (local build 2026-12-05). 15 of 15 filed: assets
+$7,776B (28.9% of all banks), deposits $6,062B, equity $693B. Hidden loss
+$161B over 13 members (HTM $98B, loans $41B + $21B; AFS $39B already in
+equity) = 23.2% of their equity; equity after it 6.86% of assets vs 8.94%
+reported. Breaking points (run size; – = survives a 100% run; 13
+simulated, the two branches have no Tier 1):
+
+| Run | 0% | 5% | 10% | 20% |
+|---|---|---|---|---|
+| All deposits, first break | – | 50.0% MS Private Bank | 34.0% MS Private Bank | 22.0% MS Private Bank |
+| All deposits, broken at 100% | 0 | 2 | 8 | 12 |
+| All, FHLB on, first break | – | 79.0% MS Private Bank | 62.5% MS Private Bank | 50.5% MS Private Bank |
+| Uninsured, first break | – | – | – | 60.5% U.S. Bank |
+| Uninsured, broken at 100% | 0 | 0 | 0 | 7 |
+| Uninsured, FHLB on | – | – | – | – |
+
+All-deposit run at 20%, members in order: MS Private Bank 22.0%, U.S.
+Bank 32.0%, Truist 35.5%, Wells Fargo, First Horizon and Fifth Third
+39.0%, M&T 39.5%, BNY Mellon 64.5%, Citibank 70.0%, CIBC 77.5%, Barclays
+Delaware 79.5%, Goldman Sachs 94.5%; Morgan Stanley Bank survives. Every
+first break is "below 2%" (capital), none "can't pay" (`first_how`, trap 15).
+
+Worst cell (largest FDIC cost): all-deposit run of 95-100% at a 20%
+discount: 12 of 13 broken, $7,322B of assets, FDIC cost $154.9B (at
+4.08%), Robinhood $25.8B stuck and $36M a quarter of spread lost (12 / 15
+even-split share). At today's prices (0%) no member breaks in any run,
+even if all deposits leave.
 
 ## Open questions for Daniel
 

@@ -40,6 +40,9 @@
 #   marts/hmda_book.parquet           HMDA mortgage book rate and loss per bank at the
 #                                     newest quarter (R/hmda_book.R, from the stored
 #                                     raw/hmda.groups.parquet), not read by the app
+#   marts/group_quarterly.parquet     bank groups (static/groups.csv) summed per quarter
+#   marts/group_run.parquet           the group run test: run size x run x fire-sale
+#                                     discount, newest quarter (R/groups.R)
 #
 # The work is in pipeline/R/ (transport, raw store, source registry), pipeline/sources/
 # (pulls), pipeline/marts/ (builders) and pipeline/checks/.
@@ -64,14 +67,15 @@ source(file.path("app", "R", "api.R"))
 source(file.path("app", "R", "statements.R"))
 for (f in c("R/http.R", "R/store.R", "sources/fdic.R", "sources/fred.R",
             "sources/failures.R", "sources/hmda.R", "R/sources.R", "R/hidden_loss.R",
-            "R/run_stress.R", "R/hmda_book.R",
+            "R/run_stress.R", "R/hmda_book.R", "R/groups.R",
             "marts/industry.R", "marts/snapshot.R", "marts/rates.R",
             "marts/fail_panel.R", "marts/research_coverage.R", "marts/bank_ids.R",
             "marts/hidden_loss.R", "marts/run_stress.R", "marts/hmda_book.R",
+            "marts/groups.R",
             "checks/check.R", "checks/snapshot.R", "checks/industry.R",
             "checks/rates.R", "checks/fail_panel.R", "checks/research_coverage.R",
             "checks/bank_ids.R", "checks/hidden_loss.R", "checks/run_stress.R",
-            "checks/hmda_book.R")) {
+            "checks/hmda_book.R", "checks/groups.R")) {
   source(file.path("pipeline", f))
 }
 
@@ -169,6 +173,29 @@ marts_ok <- c(
     report_run_stress(rs$mart)
     check_run_stress(rs$mart, rs$inputs, newest)
     write_parquet(rs$mart, path)
+  }),
+  # Bank groups (static/groups.csv: Robinhood's sweep banks). group_quarterly
+  # reads tonight's hidden_loss_history, group_run tonight's hidden_loss and
+  # run_stress (its check) and the failures list (the FDIC cost rate)
+  group_quarterly = build_optional_mart("group_quarterly", c("fdic", "fred"), src, function(path) {
+    hh_path <- file.path(MARTS, "hidden_loss_history.parquet")
+    if (!file.exists(hh_path)) stop("hidden_loss_history was not built this run")
+    hh <- as.data.frame(read_parquet(hh_path, col_select = c("CERT", "RISDATE", "ASSET", "EQTOT", GROUP_HL_SUMS)))
+    groups <- read_groups()
+    gq <- build_group_quarterly(files, groups, hh)
+    check_group_quarterly(gq, files, groups, hh, newest)
+    write_parquet(gq, path)
+  }),
+  group_run = build_optional_mart("group_run", c("fdic", "fred", "failures"), src, function(path) {
+    hl_path <- file.path(MARTS, "hidden_loss.parquet"); rs_path <- file.path(MARTS, "run_stress.parquet")
+    if (!file.exists(rs_path)) stop("run_stress was not built this run")
+    groups <- read_groups()
+    gr <- build_group_run(files[raw_rds(files) == newest], as.data.frame(read_parquet(hl_path)),
+                          groups, failures_read())
+    check_group_run(gr$mart, as.data.frame(read_parquet(rs_path)), groups, newest)
+    gq_path <- file.path(MARTS, "group_quarterly.parquet")
+    if (file.exists(gq_path)) report_groups(as.data.frame(read_parquet(gq_path)), gr$mart, gr$cost)
+    write_parquet(gr$mart, path)
   }),
   # The HMDA groups (stored yearly by hmda.yml) valued at the newest quarter
   # with tonight's rates_monthly: skipped when HMDA or FRED is unusable

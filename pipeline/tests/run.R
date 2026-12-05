@@ -5,15 +5,16 @@
 
 suppressPackageStartupMessages(library(data.table))   # pipeline-only: the HMDA code
 source(file.path("app", "R", "api.R"))
+source(file.path("app", "R", "statements.R"))   # industry_totals(), for the groups
 for (f in c("R/http.R", "R/store.R", "sources/fdic.R", "sources/fred.R",
             "sources/failures.R", "sources/btfp.R", "sources/hmda.R", "R/sources.R",
-            "R/hidden_loss.R", "R/run_stress.R", "R/hmda_book.R",
+            "R/hidden_loss.R", "R/run_stress.R", "R/hmda_book.R", "R/groups.R",
             "marts/rates.R", "marts/fail_panel.R",
             "marts/research_coverage.R", "marts/bank_ids.R", "marts/hidden_loss.R",
-            "marts/run_stress.R", "marts/hmda_book.R",
+            "marts/run_stress.R", "marts/hmda_book.R", "marts/industry.R", "marts/groups.R",
             "checks/check.R", "checks/rates.R", "checks/fail_panel.R",
             "checks/research_coverage.R", "checks/bank_ids.R", "checks/hidden_loss.R",
-            "checks/run_stress.R", "checks/hmda_book.R")) {
+            "checks/run_stress.R", "checks/hmda_book.R", "checks/groups.R")) {
   source(file.path("pipeline", f))
 }
 
