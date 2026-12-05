@@ -39,9 +39,10 @@ flowchart LR
 | Extract: FDIC failures list, pull check, diff, store | `pipeline/sources/failures.R` |
 | One-time static source, run by hand: Fed BTFP borrowers (not in the nightly run) | `pipeline/sources/btfp.R` -> `pipeline/static/` |
 | Yearly source in its own workflow: HMDA national snapshot (not in the nightly run) | `pipeline/sources/hmda.R`, `.github/workflows/hmda.yml` |
-| Estimators: pure functions, data frames in and out (shared with research) | `pipeline/R/hidden_loss.R`, `pipeline/R/run_stress.R`, `pipeline/R/hmda_book.R` (HMDA filter, lender links, groups, and the nightly valuation `hb_value()`) |
-| Marts: `industry_quarterly` + `field_coverage`, `latest_snapshot`, `rates_monthly`, `fail_panel` + `failures_meta`, `research_field_coverage`, `bank_ids`, `hidden_loss` + `hidden_loss_history`, `run_stress`, `hmda_book` | `pipeline/marts/industry.R`, `pipeline/marts/snapshot.R`, `pipeline/marts/rates.R`, `pipeline/marts/fail_panel.R`, `pipeline/marts/research_coverage.R`, `pipeline/marts/bank_ids.R`, `pipeline/marts/hidden_loss.R`, `pipeline/marts/run_stress.R`, `pipeline/marts/hmda_book.R` |
-| Mart checks, one file per mart (plus the `check()` helper) | `pipeline/checks/industry.R`, `pipeline/checks/snapshot.R`, `pipeline/checks/rates.R`, `pipeline/checks/fail_panel.R`, `pipeline/checks/research_coverage.R`, `pipeline/checks/bank_ids.R`, `pipeline/checks/hidden_loss.R`, `pipeline/checks/run_stress.R`, `pipeline/checks/hmda_book.R`, `pipeline/checks/check.R` |
+| Estimators: pure functions, data frames in and out (shared with research) | `pipeline/R/hidden_loss.R`, `pipeline/R/run_stress.R`, `pipeline/R/hmda_book.R` (HMDA filter, lender links, groups, and the nightly valuation `hb_value()`), `pipeline/R/groups.R` (bank groups: sums and the group run test) |
+| Static lists, committed: Fed BTFP borrowers, bank groups (`groups.csv`) | `pipeline/static/` |
+| Marts: `industry_quarterly` + `field_coverage`, `latest_snapshot`, `rates_monthly`, `fail_panel` + `failures_meta`, `research_field_coverage`, `bank_ids`, `hidden_loss` + `hidden_loss_history`, `run_stress`, `hmda_book`, `group_quarterly` + `group_run` | `pipeline/marts/groups.R`, `pipeline/marts/industry.R`, `pipeline/marts/snapshot.R`, `pipeline/marts/rates.R`, `pipeline/marts/fail_panel.R`, `pipeline/marts/research_coverage.R`, `pipeline/marts/bank_ids.R`, `pipeline/marts/hidden_loss.R`, `pipeline/marts/run_stress.R`, `pipeline/marts/hmda_book.R` |
+| Mart checks, one file per mart (plus the `check()` helper) | `pipeline/checks/industry.R`, `pipeline/checks/snapshot.R`, `pipeline/checks/rates.R`, `pipeline/checks/fail_panel.R`, `pipeline/checks/research_coverage.R`, `pipeline/checks/bank_ids.R`, `pipeline/checks/hidden_loss.R`, `pipeline/checks/run_stress.R`, `pipeline/checks/hmda_book.R`, `pipeline/checks/groups.R`, `pipeline/checks/check.R` |
 | Offline golden tests of the pure functions (fixtures cut from raw in `tests/fixtures/`) | `pipeline/tests/run.R` (CI: `.github/workflows/pipeline-test.yml`) |
 | Nightly run, upload, deploy trigger | `.github/workflows/pipeline.yml` |
 | Download marts before test and deploy | `.github/workflows/deploy.yml` |
@@ -94,7 +95,8 @@ flowchart LR
    published copy), upload the marts to `data-marts`, and start the deploy
    if one the app reads changed. The marts the app does not read
    (`NO_DEPLOY` in `pipeline.yml`: `rates_monthly`, `research_field_coverage`,
-   `bank_ids`, `hidden_loss_history`, `hmda_book`) never start a deploy.
+   `bank_ids`, `hidden_loss_history`, `hmda_book`, `group_quarterly`,
+   `group_run`) never start a deploy.
    `hidden_loss` and `run_stress` do: the Overview's stress card reads them.
    Most nights nothing changed and nothing deploys.
 
@@ -107,7 +109,7 @@ FDIC first. What a failure does depends on what failed:
 | FRED request or pull check | FRED keeps its last good raw files (downloaded from the release). `rates_monthly`, `hidden_loss` and `run_stress` are rebuilt from them while they are under 10 days old, and skipped after that, so the published copies stay. FDIC publishes. `build.R` exits with status 2 and the job fails at the end, so GitHub emails |
 | Failures request or pull check | Same as FRED: the stored `failures.*` files stay, and `fail_panel` is rebuilt from them while they are under 35 days old (the old monthly refresh was never fresher), skipped after that |
 | Stored HMDA groups missing or without the group columns (the `hmda` source pulls nothing at night: it checks the `hmda.groups.parquet` downloaded from the release) | `hmda_book` is skipped (its published copy stays). FDIC publishes. Job fails at the end |
-| `rates_monthly`, `fail_panel`, `research_field_coverage`, `bank_ids`, `hidden_loss`, `run_stress` or `hmda_book` check | That mart is not published (its old copy stays). `failures_meta` is held back with `fail_panel`, and `hidden_loss_history` with `hidden_loss`, so each pair always matches. `hidden_loss` and `hmda_book` read tonight's `rates_monthly`, and `run_stress` tonight's `hidden_loss`, so each fails when the one it reads did. The others publish. Job fails at the end |
+| `rates_monthly`, `fail_panel`, `research_field_coverage`, `bank_ids`, `hidden_loss`, `run_stress`, `hmda_book`, `group_quarterly` or `group_run` check | That mart is not published (its old copy stays). `failures_meta` is held back with `fail_panel`, and `hidden_loss_history` with `hidden_loss`, so each pair always matches. `hidden_loss` and `hmda_book` read tonight's `rates_monthly`, and `run_stress` tonight's `hidden_loss`, so each fails when the one it reads did. The others publish. Job fails at the end |
 
 `fail_panel` is built on a non-critical source, so it is not a core mart:
 its failure never blocks `industry_quarterly` or `latest_snapshot`, and
@@ -131,6 +133,8 @@ is what the deploy ships.
 | `hidden_loss_history` | (CERT, quarter) from 1997 Q2: the same, plus the inputs, the symmetric and calibrated variants, `cal_factor`, `uninsured_share` and the run-risk flags (about 870k rows, 46 MB) | Research and the backtest. Never shipped to the app |
 | `run_stress` | CERT in the newest quarter, every filer: `ASSET`, `RBCT1J`, `t1_ratio`, `unins_share`, `loan_disc`, then for each run (`unins`, `unins_fhlb`, `all`, `all_fhlb`) `bp_*`, `how_*`, `min_ratio_*`, `pct_worst_*`; `na_reason`, `method_version` | The app's stress card (Overview): the breaking point of each run |
 | `hmda_book` | CERT with HMDA loans (2018 on) that filed in the newest quarter (about 2,400): `RISDATE` (the valuation date), `kept_k`, `valued_share`, `bal_k`, `pv_k`, `wac`, `mkt_rate`, `duration`, `loss_pv`, `loss_dur`, `book_k`, `hmda_share`, `hmda_year_max`, `na_reason`, `method_version` (about 110 KB) | Research (`research/hmda-mortgage-rates`). Not read by the app |
+| `group_quarterly` | bank group (`pipeline/static/groups.csv`) × quarter: `industry_quarterly`'s columns summed over the members that filed, `n_members`, and the hidden-loss pieces summed over members with an estimate (`hl_n`, `hl_ASSET`, `hl_EQTOT`, `loss_*`, `hidden_loss`) | "Robinhood banks" (app PR pending). Not read by the app yet |
+| `group_run` | group × run × fire-sale discount × run size, newest quarter: members simulated and broken, their assets, FDIC cost, Robinhood sweep stuck and spread lost, first member to break; `cost_rate`, `cost_rate_n`, `method_version` | The group run test (app PR pending). Not read by the app yet |
 
 **Which failures.** `fail_panel` keeps `RESTYPE == "FAILURE"` with a
 failure year from 2000 (581 banks in 2026). `ASSISTANCE` rows are banks that got
@@ -297,6 +301,22 @@ Per bank the two are reported, not failed: in a book that mixes
 below-market 2020-21 loans with above-market 2023-25 ones the shortcut
 overstates the gain on loans that prepay at 20%, so 17% of banks are more
 than 1 point apart.
+
+**Bank groups.** `pipeline/static/groups.csv` lists groups of banks by
+CERT (one today: Robinhood's 15 cash sweep banks, from its program page).
+`group_quarterly` sums each group's members per quarter with the app's
+`industry_totals()`, so a group row is an industry row over fewer banks
+(summed dollars, ratios from the sums, a field NA when members holding
+99.5% of the group's assets did not all report it). Membership is today's
+list in every quarter. `group_run` runs the members through the
+`run_stress` simulator on a grid of run sizes and four fire-sale discounts
+(`R/groups.R`, `GR_PARAMS`); formulas, the FDIC cost rate and results are
+in `docs/specs/research-pipeline.md` ("Robinhood sweep group"). Both are
+non-core: `group_quarterly` needs tonight's `hidden_loss_history`,
+`group_run` tonight's `hidden_loss`, `run_stress` and the failures list.
+The checks fail a group when a member did not file in the newest quarter,
+a newest summed field or the hidden loss is not the sum of the members,
+or, at a 0% discount, the run cells disagree with `run_stress`.
 
 Planned: `peer_bands_quarterly` (historical peer bands).
 
