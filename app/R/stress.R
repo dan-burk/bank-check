@@ -93,7 +93,10 @@ stress_hidden_ui <- function(d, xs_rd) {
     stress_box("Equity after losses", paste0(pct_txt(r$adj_equity_to_assets), " of assets"),
                paste0("Reported: ",
                       if (is.na(r$eq_to_assets)) STRESS_NA else pct_txt(r$eq_to_assets)))
-  rank <- if (is.na(r$pct_worst)) na_box("Percentile") else
+  # A group (R/groups.R) has no percentile; it says how many members the
+  # sums cover instead
+  rank <- if ("hl_n" %in% names(r)) stress_box("Members", paste(r$hl_n, "of", r$n_banks)) else
+    if (is.na(r$pct_worst)) na_box("Percentile") else
     stress_box("Percentile", ordinal(max(1, round(100 * r$pct_worst))), "vs. all banks")
   # One div, not a tagList: each child of a card is a flex item with a gap
   htmltools::div(
