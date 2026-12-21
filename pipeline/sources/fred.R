@@ -1,26 +1,35 @@
-# FRED rates: full history of each series, one keyless fredgraph.csv
-# request per series, every night. Nothing is cached: each pull is checked,
-# diffed against the stored copy (revisions go to fred.revisions.csv) and
-# only then stored, so a bad pull never replaces the last good files.
+# Rates: full history of each series, every night, keyless. DGS10 comes
+# from FRED (one fredgraph.csv request). The two mortgage series come from
+# Freddie Mac's PMMS_history.csv (one request serves both), because FRED
+# answers 403 for them since Dec 2026. The files keep their FRED names and
+# rows (the same values FRED republished). Nothing is cached: each pull is
+# checked, diffed against the stored copy (revisions go to
+# fred.revisions.csv) and only then stored, so a bad pull never replaces
+# the last good files.
 # Not critical: if this fails, the FDIC marts still publish (R/sources.R).
 #
 # Raw files, in RAW (release data-raw, all with the "fred." prefix):
-#   fred.<SERIES>.csv      date,value. Missing days stay NA (blank), never 0
+#   fred.<SERIES>.csv      date,value. Missing days stay NA (blank), never 0.
+#                          Mortgage files list only weeks with a value
 #   fred.manifest.csv      one row per series: rows, NAs, first/last date,
 #                          md5, pulled_at, changes_vs_stored
 #   fred.revisions.csv     appended: series, date, old, new, seen
 #
-# FRED_BASE_URL overrides the endpoint (used to test the failure path).
+# FRED_BASE_URL and PMMS_URL override the endpoints (used to test the
+# failure path).
 
 FRED_BASE <- Sys.getenv("FRED_BASE_URL",
                         "https://fred.stlouisfed.org/graph/fredgraph.csv")
+PMMS_URL  <- Sys.getenv("PMMS_URL",
+                        "https://www.freddiemac.com/pmms/docs/PMMS_history.csv")
 
-# max_age_days: the newest observation may be at most this old
+# max_age_days: the newest observation may be at most this old.
+# pmms: the PMMS_history.csv column, or NA for a FRED series.
 FRED_SERIES <- utils::read.table(header = TRUE, text = "
-  series        freq    max_age_days
-  DGS10         daily   7
-  MORTGAGE30US  weekly  10
-  MORTGAGE15US  weekly  10
+  series        freq    max_age_days  pmms
+  DGS10         daily   7             NA
+  MORTGAGE30US  weekly  10            pmms30
+  MORTGAGE15US  weekly  10            pmms15
 ")
 
 # Known method changes, flagged in rates_monthly (method_break). Freddie
@@ -46,6 +55,23 @@ parse_fred <- function(txt, series) {
   bad <- is.na(date) | (!is.na(d[[2]]) & is.na(value))
   if (any(bad)) stop("FRED ", series, ": ", sum(bad), " rows did not parse")
   data.frame(date = date, value = value)
+}
+
+# PMMS_history.csv text -> data.frame(date, value) for one column (pmms30,
+# pmms15). Dates are m/d/yyyy, some rows quoted. Weeks where the column is
+# blank are dropped, as FRED did (the 15-year series starts in 1991).
+parse_pmms <- function(txt, col) {
+  d <- utils::read.csv(text = txt, colClasses = "character",
+                       na.strings = "", strip.white = TRUE)
+  if (names(d)[1] != "date" || !col %in% names(d)) {
+    stop("PMMS ", col, ": unexpected header ", paste(names(d), collapse = ","))
+  }
+  date  <- as.Date(d$date, format = "%m/%d/%Y")
+  value <- suppressWarnings(as.numeric(d[[col]]))
+  bad <- is.na(date) | (!is.na(d[[col]]) & is.na(value))
+  if (any(bad)) stop("PMMS ", col, ": ", sum(bad), " rows did not parse")
+  keep <- !is.na(value)
+  data.frame(date = date[keep], value = value[keep])
 }
 
 # The stored copy, or NULL before the first pull
@@ -95,9 +121,15 @@ diff_fred <- function(old, new, series, seen) {
 
 # Pull every series, check them all, then store them all
 fred_run <- function(ctx) {
-  new <- list()
-  for (s in FRED_SERIES$series) {
-    new[[s]] <- parse_fred(polite_get(paste0(FRED_BASE, "?id=", s), "FRED"), s)
+  new <- list(); pmms <- NULL
+  for (i in seq_len(nrow(FRED_SERIES))) {
+    s <- FRED_SERIES$series[i]; col <- FRED_SERIES$pmms[i]
+    new[[s]] <- if (is.na(col)) {
+      parse_fred(polite_get(paste0(FRED_BASE, "?id=", s), "FRED"), s)
+    } else {
+      if (is.null(pmms)) pmms <- polite_get(PMMS_URL, "PMMS")
+      parse_pmms(pmms, col)
+    }
   }
   old <- lapply(stats::setNames(nm = FRED_SERIES$series), fred_read)
   for (i in seq_len(nrow(FRED_SERIES))) {
