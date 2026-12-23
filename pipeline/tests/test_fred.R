@@ -10,6 +10,29 @@ expect_error(parse_fred("DATE,DGS10\n2024-01-02,4\n", "DGS10"), "unexpected head
 expect_error(parse_fred("observation_date,DGS10\n2024-01-02,n/a\n", "DGS10"), "did not parse",
              "a non-numeric value fails")
 
+# Freddie Mac PMMS_history.csv: m/d/yyyy dates, some rows quoted, CRLF,
+# short trailing rows. Weeks where the column is blank are dropped.
+pm <- paste0("date,pmms30,pmms30p,pmms15,pmms15p\r\n",
+             "4/2/1971,7.33, ,,\r\n",
+             "8/30/1991,9.30, ,8.80,\r\n",
+             "\"12/17/2026\",\"7.15\",\"\",\"6.55\"\r\n")
+p30 <- parse_pmms(pm, "pmms30")
+expect(identical(p30$date, d(c("1971-04-02", "1991-08-30", "2026-12-17"))) &&
+         identical(p30$value, c(7.33, 9.30, 7.15)),
+       "PMMS: m/d/yyyy dates, quoted and unquoted rows parse")
+p15 <- parse_pmms(pm, "pmms15")
+expect(identical(p15$date, d(c("1991-08-30", "2026-12-17"))) &&
+         identical(p15$value, c(8.80, 6.55)),
+       "PMMS: only weeks where the series has a value are kept")
+expect_error(parse_pmms("Date,pmms30\r\n4/2/1971,7.33\r\n", "pmms30"), "unexpected header",
+             "PMMS: a changed header fails")
+expect_error(parse_pmms("date,pmms30\r\n4/2/1971,n/a\r\n", "pmms30"), "did not parse",
+             "PMMS: a non-numeric value fails")
+expect_error(parse_pmms("date,pmms30\r\n1971-04-02,7.33\r\n", "pmms30"), "did not parse",
+             "PMMS: a changed date format fails")
+expect_error(parse_pmms("date,pmms30,pmms15\r\n4/2/1971,7.33,\r\n1971-04-09,7.31,\r\n", "pmms15"),
+             "did not parse", "PMMS: a bad date fails even where this series is blank")
+
 today <- d("2024-01-08")
 expect(check_fred(p, NULL, "DGS10", 7, today), "a good pull passes")
 expect_error(check_fred(p, NULL, "DGS10", 2, today), "older than",
