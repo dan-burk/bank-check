@@ -20,6 +20,8 @@ RS_FIELDS <- c("CERT", "RISDATE", "ASSET", "RBCT1J", "DEP", "DEPDOM", "DEPUNINS"
 RS_PARAMS <- list(
   cash_floor   = 0.02,  # cash kept back for daily operations, share of assets
   fire_haircut = 0,     # extra discount on loan sales beyond the rate mark
+  sec_haircut  = 0,     # discount on AFS and HTM sales below fair value
+                        # (group_run's scenarios; 0 for run_stress)
   fhlb_cap     = 0.25,  # FHLB on: total FHLB borrowing up to 25% of assets
   afs_in_t1    = FALSE, # FALSE = AOCI opt-out: selling AFS realizes its loss
                         # into Tier 1 (true for all but the largest banks)
@@ -81,6 +83,8 @@ run_sim <- function(d, s, base = c("unins", "all"), fhlb = FALSE, params = RS_PA
   p <- params
   need <- s * if (base == "unins") d$DEPUNINS else d$DEP
   ln_px <- pmax(0, 1 - d$loan_disc - p$fire_haircut)    # cash per $1 of loan book
+  sc_px <- 1 - p$sec_haircut                            # cash per $1 of fair value
+  afs <- d$SCAF * sc_px; htm <- d$SCHF * sc_px          # what the securities sell for
   # Loss per $1 raised; 0 where there is nothing to sell (avail is 0 then)
   rate <- function(num, den) ifelse(den > 0, num / den, 0)
   # Pecking order. avail = cash it can raise; loss = Tier 1 loss per $1
@@ -91,13 +95,15 @@ run_sim <- function(d, s, base = c("unins", "all"), fhlb = FALSE, params = RS_PA
     fhlb  = list(avail = if (fhlb) pmax(0, p$fhlb_cap * d$ASSET - d$OTHBFHLB) else 0 * d$ASSET,
                  loss = 0, aloss = 0),
     trade = list(avail = d$TRADE, loss = 0, aloss = 0),
-    # AFS is on the books at fair value: no write-off. Its loss is in equity
-    # but (opt-out) not in Tier 1 until it is sold.
-    afs   = list(avail = d$SCAF,
-                 loss = if (p$afs_in_t1) 0 else rate(d$SCAA - d$SCAF, d$SCAF), aloss = 0),
-    # HTM is at amortized cost: selling at fair value writes off the gap
-    htm   = list(avail = d$SCHF, loss = rate(d$SCHA - d$SCHF, d$SCHF),
-                 aloss = rate(d$SCHA - d$SCHF, d$SCHF)),
+    # AFS is on the books at fair value: only a sale below it is written
+    # off. Its loss to fair value is in equity but (opt-out) not in Tier 1
+    # until it is sold.
+    afs   = list(avail = afs,
+                 loss = rate((if (p$afs_in_t1) d$SCAF else d$SCAA) - afs, afs),
+                 aloss = rate(d$SCAF - afs, afs)),
+    # HTM is at amortized cost: selling writes off the gap to the price
+    htm   = list(avail = htm, loss = rate(d$SCHA - htm, htm),
+                 aloss = rate(d$SCHA - htm, htm)),
     loans = list(avail = d$LNLSNET * ln_px, loss = rate(1 - ln_px, ln_px),
                  aloss = rate(1 - ln_px, ln_px)),
     # Last resort: the operating cash floor itself

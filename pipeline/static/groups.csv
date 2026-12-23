@@ -1,0 +1,16 @@
+group,CERT,name,source_url,as_of,note
+robinhood,33124,Goldman Sachs Bank USA,https://robinhood.com/us/en/support/articles/deposit-sweep-program/,2026-07-01,
+robinhood,3511,"Wells Fargo Bank, National Association",https://robinhood.com/us/en/support/articles/deposit-sweep-program/,2026-07-01,
+robinhood,7213,"Citibank, National Association",https://robinhood.com/us/en/support/articles/deposit-sweep-program/,2026-07-01,
+robinhood,33681,Bank of Baroda,https://robinhood.com/us/en/support/articles/deposit-sweep-program/,2026-07-01,US branch of a foreign bank: no equity or Tier 1 reported
+robinhood,6548,"U.S. Bank National Association",https://robinhood.com/us/en/support/articles/deposit-sweep-program/,2026-07-01,
+robinhood,33648,Bank of India,https://robinhood.com/us/en/support/articles/deposit-sweep-program/,2026-07-01,US branch of a foreign bank: no equity or Tier 1 reported
+robinhood,9846,Truist Bank,https://robinhood.com/us/en/support/articles/deposit-sweep-program/,2026-07-01,
+robinhood,588,Manufacturers and Traders Trust Company (M&T),https://robinhood.com/us/en/support/articles/deposit-sweep-program/,2026-07-01,
+robinhood,4977,First Horizon Bank,https://robinhood.com/us/en/support/articles/deposit-sweep-program/,2026-07-01,
+robinhood,33306,CIBC Bank USA,https://robinhood.com/us/en/support/articles/deposit-sweep-program/,2026-07-01,
+robinhood,639,The Bank of New York Mellon,https://robinhood.com/us/en/support/articles/deposit-sweep-program/,2026-07-01,
+robinhood,32992,"Morgan Stanley Bank, National Association",https://robinhood.com/us/en/support/articles/deposit-sweep-program/,2026-07-01,
+robinhood,34221,"Morgan Stanley Private Bank, National Association",https://robinhood.com/us/en/support/articles/deposit-sweep-program/,2026-07-01,
+robinhood,57203,Barclays Bank Delaware,https://robinhood.com/us/en/support/articles/deposit-sweep-program/,2026-07-01,
+robinhood,6672,"Fifth Third Bank, National Association",https://robinhood.com/us/en/support/articles/deposit-sweep-program/,2026-07-01,"Listed as Comerica Bank, which merged into Fifth Third on 2026-02-01 (Fifth Third press release 2026-02-02). Comerica's CERT 983 last filed 2025 Q4; Fifth Third stands in for it in every quarter"
