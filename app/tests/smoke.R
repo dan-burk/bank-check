@@ -16,6 +16,7 @@ source("R/data.R")
 source("R/plots.R")
 source("R/statements.R")
 source("R/stress.R")
+source("R/groups.R")
 
 # Two-bank fixture (Dacotah 1984+, First B&T) in raw API columns, so the
 # test exercises derive() just as a live fetch would
@@ -497,6 +498,54 @@ stopifnot(all(c("CERT", "RISDATE", "hidden_loss", "adj_equity_to_assets", "pct_w
           all(st$rs$how_unins %in% c("never", "below 2%", "can't pay", NA)),
           length(unique(st$rs$RISDATE)) == 1, max(st$hl$RISDATE) >= st$rs$RISDATE[1])
 cat("ok: stress card (hand-built rows, NA in words, stale label, runs; marts have its columns)\n")
+
+# Bank groups (R/groups.R): a group_quarterly row is an industry row over
+# the members, so its chart columns are summed num / summed den, built by
+# the same industry_metric() as the "All banks" lines
+gq_fx <- data.frame(group = "robinhood", n_members = 15L, n_banks = c(15L, 15L),
+                    RISDATE = c(20260930L, 20260630L), ASSET = c(1000, 900), EQTOT = 80,
+                    EQ = 80, NCLNLS = c(10, 9), LNLSGR = c(500, 450), NETINCQ = c(4, 3),
+                    hl_n = 13L, hl_ASSET = c(990, 890), hl_EQTOT = 80,
+                    hidden_loss = c(20, 18))
+gh <- group_history(gq_fx, "robinhood", FIELDS_META)
+stopifnot(identical(as.character(gh$RISDATE), c("20260630", "20260930")),       # oldest first
+          isTRUE(all.equal(gh$NCLNLSR, c(2, 2))),                               # 100 x 10 / 500
+          isTRUE(all.equal(gh$ROAQ[2], 100 * 4 * 4 / 950)),                     # ann_q: x4 / mean assets
+          all(is.na(gh$RBC1AAJ)), gh$label[1] == "Robinhood banks",           # no sum for it: NA, not 0
+          is_group_key(group_key("robinhood")), !is_group_key("3511"),
+          identical(unname(group_choices(gq_fx)), "grp:robinhood"))
+gs <- group_hl(gq_fx, "robinhood")
+stopifnot(isTRUE(all.equal(gs$adj_equity_to_assets[2], 60 / 990)),          # same 13 banks
+          isTRUE(all.equal(gs$eq_to_assets[2], 80 / 990)),
+          isTRUE(all.equal(gs$loss_to_equity[2], 0.25)))
+h <- as.character(stress_hidden_ui(gs, 20260930))
+stopifnot(grepl(">13 of 15<", h, fixed = TRUE), grepl(">Members<", h, fixed = TRUE),
+          !grepl("Percentile", h, fixed = TRUE))
+gr_fx <- expand.grid(s = c(0, 0.5, 1), haircut = c(0, 0.2), run = c("all", "unins"),
+                     stringsAsFactors = FALSE)
+gr_fx <- transform(gr_fx, group = "robinhood", RISDATE = 20260930L, n_simulated = 13L,
+                   n_broken = ifelse(gr_fx$haircut > 0 & gr_fx$s > 0, 2L, 0L),
+                   fdic_cost = ifelse(gr_fx$haircut > 0 & gr_fx$s > 0, gr_fx$s * 1e7, 0),
+                   rh_stuck = ifelse(gr_fx$haircut > 0 & gr_fx$s > 0, 4.3e6, 0),
+                   rh_spread_q = ifelse(gr_fx$haircut > 0 & gr_fx$s > 0, 6e3, 0))
+w <- group_worst(gr_fx, "robinhood")
+stopifnot(w$run == "all", w$haircut == 0.2, w$s == 1)
+h <- as.character(group_run_ui(gr_fx, "robinhood", 20260930))
+stopifnot(grepl("$10B", h, fixed = TRUE), grepl("$4.3B", h, fixed = TRUE),
+          grepl("$6M", h, fixed = TRUE), grepl("2 of 13 failed, 20% discount, 100% out", h, fixed = TRUE),
+          is.null(group_run_ui(gr_fx[gr_fx$run != "all", ], "robinhood", 20260930)))   # no run shown: no section
+pg <- plotly::plotly_build(group_run_lines(gr_fx, "robinhood"))$x$data
+stopifnot(identical(vapply(pg, `[[`, "", "name"), c("0%", "20%")),
+          isTRUE(all.equal(as.numeric(unlist(pg[[2]]$y)), c(0, 2, 2))),
+          isTRUE(all.equal(as.numeric(unlist(pg[[2]]$x)), c(0, 50, 100))))
+cat("ok: groups (history from sums, hidden loss on the same banks, run chart and worst cell)\n")
+# The shipped group marts (optional, as the app treats them), for the server
+# test. The note's member count is copy: it must match the mart
+GROUPS <- load_groups()
+if (!is.null(GROUPS$q)) {
+  n_rh <- unique(GROUPS$q$n_members[GROUPS$q$group == "robinhood"])
+  stopifnot(length(n_rh) == 1, grepl(paste0(" ", n_rh, " "), GROUP_NOTES[["robinhood"]], fixed = TRUE))
+}
 cat("all builders ok\n")
 
 # Server outputs via testServer, with a comparison bank active
@@ -668,6 +717,31 @@ shiny::testServer(app = "app", {
   sp <- jsonlite::fromJSON(output$stress_plot, simplifyVector = FALSE)
   stopifnot(identical(vapply(sp$x$data, `[[`, "", "name"), c("Reported", "After losses")))
   cat("ok output: stress_card and stress_plot\n")
+
+  # The Robinhood group, picked like a bank: every tab draws from the
+  # group_quarterly mart (no fetch), and the stress card from both marts
+  if (!is.null(GROUPS$q)) {
+    session$setInputs(bank_pick = "grp:robinhood", compare = character(0))
+    stopifnot(cur()$label[1] == "Robinhood banks",
+              grepl("Robinhood's 15 cash sweep banks combined", output$kpis$html, fixed = TRUE))
+    for (o in c("kpis", "scale_plot", "bs_table", "is_table", "cap_plot", "aq_plot", "earn_plot",
+                "liq_plot", "pipeline_plot", "prov_plot", "mix_plot", "funding_share_plot",
+                "sens_plot", "traj_plot")) stopifnot(!is.null(output[[o]]))
+    sc <- output$stress_card$html
+    stopifnot(grepl("Members", sc, fixed = TRUE), grepl("Hidden losses, ", sc, fixed = TRUE),
+              grepl("stress_plot", sc, fixed = TRUE),
+              grepl("group_run_plot", sc, fixed = TRUE) == !is.null(GROUPS$run),
+              !grepl("FHLB: loans up to", sc, fixed = TRUE))
+    if (!is.null(GROUPS$run)) {
+      gj <- jsonlite::fromJSON(output$group_run_plot, simplifyVector = FALSE)
+      stopifnot(identical(vapply(gj$x$data, `[[`, "", "name"), c("0%", "5%", "10%", "20%")),
+                grepl("FDIC cost", sc, fixed = TRUE))
+    }
+    # A bank compared with the group
+    session$setInputs(bank_pick = "17437", compare = "grp:robinhood")
+    stopifnot(length(sel_banks()) == 2, "Robinhood banks" %in% names(sel_banks()))
+    cat("ok output: Robinhood banks group (every tab, stress card, compare)\n")
+  }
 })
 
 # Missing research marts: the app still runs and hides only what it lacks.
@@ -694,5 +768,23 @@ for (gone in list(c("hidden_loss", "run_stress"), "hidden_loss", "run_stress")) 
     }
   }), finally = stopifnot(file.rename(aside(gone), mart_file(gone))))
   cat("ok output: stress card without", paste(gone, collapse = " + "), "\n")
+}
+# Without group_run the group keeps its charts and hidden loss, no run
+# chart; without group_quarterly there is no group and the app still runs
+if (!is.null(GROUPS$q)) for (gone in c("group_run", "group_quarterly")) {
+  if (!file.exists(mart_file(gone))) next
+  stopifnot(file.rename(mart_file(gone), aside(gone)))
+  tryCatch(shiny::testServer(app = "app", {
+    session$setInputs(bank_pick = "grp:robinhood")
+    if (gone == "group_run") {
+      sc <- as.character(output$stress_card$html)
+      stopifnot(grepl("Members", sc, fixed = TRUE), !grepl("group_run_plot", sc, fixed = TRUE))
+    } else {
+      stopifnot(!bank_picked())
+      session$setInputs(bank_pick = "17437")
+      stopifnot(!is.null(output$kpis))
+    }
+  }), finally = stopifnot(file.rename(aside(gone), mart_file(gone))))
+  cat("ok output: Robinhood group without", gone, "\n")
 }
 cat("smoke test passed\n")

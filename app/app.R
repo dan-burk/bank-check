@@ -18,7 +18,9 @@ library(dplyr)
 # (pipeline/README.md); only single-bank histories are fetched live.
 SNAPSHOT <- load_snapshot()
 INSTITUTIONS <- snapshot_institutions(SNAPSHOT)
-INST_CHOICES <- institution_choices(INSTITUTIONS)
+# Bank groups (R/groups.R) top the picker, keyed "grp:<group>"
+GROUPS <- load_groups()
+INST_CHOICES <- c(group_choices(GROUPS$q), institution_choices(INSTITUTIONS))
 XS <- snapshot_cross_section(SNAPSHOT)
 rm(SNAPSHOT)
 PEER <- peer_stats(XS, FIELDS_META)
@@ -460,6 +462,14 @@ server <- function(input, output, session) {
 
   ensure_loaded <- function(cert) {
     if (!nzchar(cert) || cert %in% names(loaded())) return(invisible(TRUE))
+    # A group comes from the shipped mart: no fetch
+    if (is_group_key(cert)) {
+      if (is.null(GROUPS$q)) return(invisible(FALSE))
+      df <- group_history(GROUPS$q, group_of(cert), FIELDS_META)
+      df$fail_date <- as.Date(NA)
+      b <- loaded(); b[[cert]] <- df; loaded(b)
+      return(invisible(TRUE))
+    }
     # The message reaches the browser before download.file blocks the R
     # process, so the overlay animates client-side through the whole fetch
     session$sendCustomMessage("fetch_overlay", list(show = TRUE))
@@ -584,7 +594,9 @@ server <- function(input, output, session) {
           "Latest quarter · change vs 1 year ago"),
       do.call(layout_columns,
               c(list(col_widths = breakpoints(xs = 6, lg = 2), gap = "0.6rem"),
-                boxes))
+                boxes)),
+      if (is_group_key(input$bank_pick))
+        div(class = "text-muted small mt-1", paste0(GROUP_NOTES[[group_of(input$bank_pick)]], "."))
     )
   })
 
@@ -631,11 +643,25 @@ server <- function(input, output, session) {
   # Stress card: hidden losses (boxes and a 20-quarter chart) and the
   # deposit-run table. No card when both marts are missing; no chart
   # without a hidden-loss estimate for the bank in some quarter.
-  stress_hl <- reactive(hl_bank(STRESS$hl, input$bank_pick, cur()))
+  # A group's card reads the group marts instead (R/groups.R)
+  is_group <- reactive(is_group_key(input$bank_pick))
+  stress_hl <- reactive({
+    if (is_group()) group_hl(GROUPS$q, group_of(input$bank_pick))
+    else hl_bank(STRESS$hl, input$bank_pick, cur())
+  })
   output$stress_card <- renderUI({
     req(bank_picked())
-    if (is.null(STRESS$hl) && is.null(STRESS$rs)) return(NULL)
     hl <- stress_hl()
+    if (is_group()) {
+      return(card(
+        chip_header("Stress Test", "Sensitivity"),
+        div(class = "text-muted small", STRESS_CAVEAT),
+        stress_hidden_ui(hl, XS_RD),
+        if (hl_has_series(hl)) plotlyOutput("stress_plot", height = "260px"),
+        group_run_ui(GROUPS$run, group_of(input$bank_pick), XS_RD,
+                     plotlyOutput("group_run_plot", height = "260px"))))
+    }
+    if (is.null(STRESS$hl) && is.null(STRESS$rs)) return(NULL)
     card(
       chip_header("Stress Test", "Sensitivity"),
       div(class = "text-muted small", STRESS_CAVEAT),
@@ -646,6 +672,10 @@ server <- function(input, output, session) {
       if (!is.null(STRESS$rs)) card_footer(
         class = "text-muted small",
         star_line("Uninsured: over $250K. FHLB: loans up to 25% of assets")))
+  })
+  output$group_run_plot <- renderPlotly({
+    req(is_group(), !is.null(GROUPS$run))
+    group_run_lines(GROUPS$run, group_of(input$bank_pick))
   })
   output$stress_plot <- renderPlotly({
     hl <- stress_hl()
